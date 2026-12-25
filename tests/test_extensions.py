@@ -1,12 +1,15 @@
 """The places meant to be extended: methods, scaling, tasks and run comparison."""
+import dataclasses
+import glob
 import json
+import tempfile
 import unittest
 
 import jax
 import numpy as np
 
-from jaxlora import config, data, model, report, torch_ref, train
-from tests.util import IDS, LABELS, MASK, tiny
+from jaxlora import config, data, model, report, runner, torch_ref, train
+from tests.util import IDS, LABELS, MASK, split, tiny
 
 
 class FingerprintTests(unittest.TestCase):
@@ -84,6 +87,24 @@ class FigureTests(unittest.TestCase):
         self.assertEqual(svg.count("<circle"), 9)
         with open("docs/ablation.svg") as f:
             self.assertEqual(f.read(), svg)
+
+class NextExperimentTests(unittest.TestCase):
+    def test_every_kind_of_proposed_run_trains_checkpoints_and_resumes(self):
+        kinds = {}
+        for path in glob.glob("configs/next/*.toml"):
+            for c in config.load(path):
+                kinds[c.model.method, c.model.scaling, c.model.rank] = c
+        self.assertIn("bitfit", {k[0] for k in kinds})
+        self.assertIn("rslora", {k[1] for k in kinds})
+        params = model.from_torch(tiny().state_dict())
+        for kind, c in kinds.items():
+            small = dataclasses.replace(c, train=dataclasses.replace(c.train, epochs=1, batch_size=4,
+                                                                      checkpoint_every=2))
+            with self.subTest(kind=kind), tempfile.TemporaryDirectory() as d:
+                first = runner.fit(small, params, split(12), split(4, 1), f"{d}/c.npz")
+                again = runner.fit(small, params, split(12), split(4, 1), f"{d}/c.npz")
+                self.assertEqual(again.resumed_from, 2)
+                self.assertEqual(first.losses, again.losses)
 
 
 if __name__ == "__main__":
