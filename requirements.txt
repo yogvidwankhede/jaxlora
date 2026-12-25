@@ -1,6 +1,0 @@
-jax
-optax
-numpy
-torch
-transformers
-datasets

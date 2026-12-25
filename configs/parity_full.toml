@@ -1,0 +1,12 @@
+# The same comparison on every training row, with the settings used by the sweep, one seed per method.
+[[run]]
+name = "parity-full-data-lora"
+[run.train]
+learning_rate = 1e-3
+
+[[run]]
+name = "parity-full-data-full"
+[run.model]
+method = "full"
+[run.train]
+learning_rate = 5e-5

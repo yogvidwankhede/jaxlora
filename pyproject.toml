@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jaxlora"
+version = "0.2.0"
+description = "LoRA fine-tuning of DistilBERT in JAX, checked against PyTorch"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["jax>=0.4.30", "optax", "numpy", "torch", "transformers", "datasets"]
+
+[project.optional-dependencies]
+dev = ["ruff", "mypy"]
+
+[project.scripts]
+jaxlora = "jaxlora.cli:main"
+
+[tool.setuptools]
+packages = ["jaxlora"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.mypy]
+files = ["jaxlora", "tests"]
+strict = true
+disallow_untyped_defs = false
+disallow_untyped_calls = false
+disallow_incomplete_defs = false
+warn_return_any = false
+disallow_any_generics = false
+ignore_missing_imports = true

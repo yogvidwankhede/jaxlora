@@ -1,0 +1,14 @@
+# JAX against PyTorch: 2,000 training examples, fixed padding, constant learning rate, 5 seeds.
+seeds = [0, 1, 2, 3, 4]
+
+[base.data]
+train_size = 2000
+buckets = [64]
+group_window = 0
+
+[base.train]
+epochs = 2
+schedule = "constant"
+
+[[run]]
+name = "parity-2k-lora"

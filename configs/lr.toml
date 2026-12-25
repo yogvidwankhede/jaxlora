@@ -1,0 +1,61 @@
+# Learning-rate selection. Trains on 16,000 rows and scores the held-out tail of the training split,
+# so the validation set is not used to choose anything. GLUE's training split holds overlapping
+# phrases, so these dev scores are optimistic; they are only compared with each other.
+[base.data]
+train_size = 16000
+eval_split = "dev"
+
+[[run]]
+name = "lora-lr2e-4"
+[run.train]
+learning_rate = 2e-4
+[[run]]
+name = "lora-lr5e-4"
+[run.train]
+learning_rate = 5e-4
+[[run]]
+name = "lora-lr1e-3"
+[run.train]
+learning_rate = 1e-3
+[[run]]
+name = "lora-lr2e-3"
+[run.train]
+learning_rate = 2e-3
+
+[[run]]
+name = "full-lr2e-5"
+[run.model]
+method = "full"
+[run.train]
+learning_rate = 2e-5
+[[run]]
+name = "full-lr5e-5"
+[run.model]
+method = "full"
+[run.train]
+learning_rate = 5e-5
+[[run]]
+name = "full-lr1e-4"
+[run.model]
+method = "full"
+[run.train]
+learning_rate = 1e-4
+
+[[run]]
+name = "head-lr1e-3"
+[run.model]
+method = "head"
+[run.train]
+learning_rate = 1e-3
+[[run]]
+name = "head-lr5e-3"
+[run.model]
+method = "head"
+[run.train]
+learning_rate = 5e-3
+[[run]]
+name = "head-lr2e-2"
+[run.model]
+method = "head"
+[run.train]
+learning_rate = 2e-2
