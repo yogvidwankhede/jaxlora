@@ -12,7 +12,7 @@ def main() -> None:
     params = model.from_torch(tiny().state_dict())
     batch = split(16)
     arrays = (batch.ids, batch.mask, batch.labels)
-    report = {"devices": len(jax.devices()), "cases": []}
+    cases: list[dict[str, object]] = []
     for method in ("lora", "full"):
         c = config.from_dict({"model": {"method": method, "rank": 4}, "train": {"learning_rate": 1e-2}})
         init = model.init_trainable(params, method, 4, c.model.targets, 0)
@@ -35,7 +35,7 @@ def main() -> None:
             gap = max(float(np.abs(np.asarray(a) - np.asarray(b)).max())
                       for a, b in zip(jax.tree_util.tree_leaves(t), jax.tree_util.tree_leaves(st), strict=True))
             ffn = sp["transformer.layer.0.ffn.lin1.weight"]
-            report["cases"].append({
+            cases.append({
                 "method": method, "mesh": shape, "loss_gap": float(np.max(np.abs(np.subtract(losses, expected)))),
                 "weight_gap": gap,
                 "batch_shard_rows": sorted({x.data.shape[0] for x in sb[0].addressable_shards}),
@@ -43,7 +43,7 @@ def main() -> None:
                 "all_reduce": collectives.count("all-reduce("),
                 "all_gather": collectives.count("all-gather("),
             })
-    print(json.dumps(report))
+    print(json.dumps({"devices": len(jax.devices()), "cases": cases}))
 
 
 main()

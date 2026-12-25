@@ -27,7 +27,8 @@ def save(path: str, tree: Any, meta: dict[str, Any]) -> None:
     directory = os.path.dirname(os.path.abspath(path))
     tmp = f"{path}.tmp"
     with open(tmp, "wb") as f:
-        np.savez(f, header=np.array(header), **{f"leaf{i}": np.asarray(x) for i, x in enumerate(leaves)})
+        arrays: dict[str, Any] = {f"leaf{i}": np.asarray(x) for i, x in enumerate(leaves)}
+        np.savez(f, header=np.array(header), **arrays)
         f.flush()
         os.fsync(f.fileno())
     os.replace(tmp, path)

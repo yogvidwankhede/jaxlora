@@ -7,6 +7,7 @@ from typing import Any
 import jax
 import jax.numpy as jnp
 import numpy as np
+from jax.typing import ArrayLike
 
 ATTENTION = ("q_lin", "k_lin", "v_lin", "out_lin")
 FFN = ("lin1", "lin2")
@@ -60,9 +61,10 @@ def _norm(p: Params, name: str, x: jax.Array, eps: float = 1e-12) -> jax.Array:
     return (x - mean) / jnp.sqrt(var + eps) * p[f"{name}.weight"] + p[f"{name}.bias"]
 
 
-def encode(params: Params, ids: jax.Array, mask: jax.Array,
+def encode(params: Params, ids: ArrayLike, mask: ArrayLike,
            lora: Mapping[str, Mapping[str, jax.Array]] | None = None, scale: float = 2.0) -> jax.Array:
     """Last hidden state, shape (batch, length, dim)."""
+    ids, mask = jnp.asarray(ids), jnp.asarray(mask)
     x = params["embeddings.word_embeddings.weight"][ids]
     x = x + params["embeddings.position_embeddings.weight"][jnp.arange(ids.shape[1])][None]
     x = _norm(params, "embeddings.LayerNorm", x)
@@ -92,7 +94,7 @@ def encode(params: Params, ids: jax.Array, mask: jax.Array,
     return x
 
 
-def logits(params: Params, trainable: Trainable, ids: jax.Array, mask: jax.Array, scale: float = 2.0) -> jax.Array:
+def logits(params: Params, trainable: Trainable, ids: ArrayLike, mask: ArrayLike, scale: float = 2.0) -> jax.Array:
     """`params` is the pretrained encoder; anything in `trainable` takes precedence over it."""
     weights = trainable.get("encoder", params)
     pooled = encode(weights, ids, mask, trainable.get("lora"), scale)[:, 0]

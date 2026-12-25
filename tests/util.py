@@ -12,7 +12,8 @@ LABELS = np.array([0, 1], "int32")
 def tiny() -> DistilBertModel:
     torch.manual_seed(0)
     config = DistilBertConfig(vocab_size=100, dim=24, n_layers=2, n_heads=12, hidden_dim=48, dropout=0.0,
-                              attention_dropout=0.0, max_position_embeddings=16, attn_implementation="eager")
+                              attention_dropout=0.0, max_position_embeddings=16)
+    config._attn_implementation = "eager"
     return DistilBertModel(config).eval()
 
 
