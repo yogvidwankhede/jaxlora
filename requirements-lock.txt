@@ -1,0 +1,8 @@
+# The versions the committed results were produced with (Python 3.12).
+jax==0.12.2
+jaxlib==0.12.2
+optax==0.2.9
+numpy==2.5.5
+torch==2.16.0
+transformers==5.27.1
+datasets==5.2.0

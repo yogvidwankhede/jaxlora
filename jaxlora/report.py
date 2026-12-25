@@ -60,8 +60,8 @@ def table(runs: dict[str, list[dict[str, Any]]], reference: str) -> str:
             delta = f"{100 * d:+.1f} ({100 * low:+.1f} to {100 * high:+.1f})"
         lines.append(f"| `{name}` | {runs[name][0]['trainable_parameters']:,} | {len(acc)} | {np.mean(acc):.4f} | "
                      f"{min(acc):.4f} to {max(acc):.4f} | {delta} |")
-    majority = runs[reference][0]["labels"]
-    share = max(majority.count("0"), majority.count("1")) / len(majority)
+    labels = runs[reference][0]["labels"]
+    share = max(collections.Counter(labels).values()) / len(labels)
     lines.append(f"| always the majority class | 0 | - | {share:.4f} | - | - |")
     return "\n".join(lines) + "\n"
 
@@ -75,6 +75,31 @@ def best_rates(runs: dict[str, list[dict[str, Any]]]) -> dict[str, float]:
         if key not in best or score > best[key][0]:
             best[key] = (score, entries[0]["config"]["train"]["learning_rate"])
     return {k: rate for k, (_, rate) in best.items()}
+
+
+def compare(directory: str, a: str, b: str) -> str:
+    """Paired difference between two runs, by name, from their saved predictions."""
+    runs = load_runs(directory)
+    missing = [n for n in (a, b) if n not in runs]
+    if missing:
+        raise SystemExit(f"no run named {', '.join(missing)} in {directory}; found: {', '.join(sorted(runs))}")
+    d, low, high = paired_interval(runs[a], runs[b])
+    return (f"{a} minus {b}: {100 * d:+.1f} points, 95% CI {100 * low:+.1f} to {100 * high:+.1f} "
+            f"({len(runs[a])} and {len(runs[b])} seeds, {len(runs[a][0]['labels'])} examples)")
+
+
+def against(committed: str, reproduced: str) -> str:
+    """Each reproduced run next to the committed run of the same name and seed."""
+    before = {(n, e["seed"]): e for n, entries in load_runs(committed).items() for e in entries}
+    lines = ["| run | seed | committed | reproduced | predictions that differ |", "|---|---:|---:|---:|---:|"]
+    for name, entries in load_runs(reproduced).items():
+        for e in entries:
+            old = before.get((name, e["seed"]))
+            if old is None:
+                continue
+            differ = sum(a != b for a, b in zip(old["predictions"], e["predictions"], strict=True))
+            lines.append(f"| `{name}` | {e['seed']} | {old['accuracy']:.4f} | {e['accuracy']:.4f} | {differ} |")
+    return "\n".join(lines) + "\n"
 
 
 def stability_table(runs: dict[str, list[dict[str, Any]]], reruns: dict[str, list[dict[str, Any]]]) -> str:
@@ -121,7 +146,7 @@ def blocks(results: str) -> dict[str, str]:
     runs = load_runs(os.path.join(results, "runs"))
     out = {"results": table(runs, "full")}
     reruns = load_runs(os.path.join(results, "stability"))
-    if reruns:
+    if reruns and all(name.removesuffix("-half-rate") in runs for name in reruns):
         out["stability"] = stability_table(runs, reruns)
     parity = [row for name in ("parity.json", "parity_full.json")
               if os.path.exists(path := os.path.join(results, name)) for row in _read(path)]

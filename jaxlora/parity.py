@@ -1,6 +1,7 @@
 """Do JAX and PyTorch reach the same result from the same start and batch order?"""
 from __future__ import annotations
 
+import json
 import time
 from typing import Any
 
@@ -10,6 +11,7 @@ import numpy.typing as npt
 
 from . import data, model, runner, torch_ref, train
 from .config import Config
+from .data_tasks import TASKS
 from .sweep import directory_lock
 
 PERTURBATION = 1e-6
@@ -36,7 +38,7 @@ def compare(config: Config, lock: str | None = None, control: bool = False) -> d
     train_split, eval_split = data.load(config)
     order = data.train_order(train_split, config)
     m = config.model
-    init = model.init_trainable(params, m.method, m.rank, m.targets, config.seed)
+    init = model.init_trainable(params, m.method, m.rank, m.targets, config.seed, TASKS[config.data.task].num_labels)
     rate = train.schedule(config, len(order))
 
     with directory_lock(lock):
@@ -82,3 +84,11 @@ def compare(config: Config, lock: str | None = None, control: bool = False) -> d
                                             "disagreements": disagreements(nudged.predictions),
                                             **gaps(result.losses, nudged.losses)}
     return row
+
+
+def compare_all(configs: list[Config], out: str, lock: str | None = None, control: bool = False) -> None:
+    rows = []
+    for config in configs:
+        rows.append(compare(config, lock, control))
+        print(json.dumps(rows[-1]), flush=True)
+        runner.write_json(out, rows)

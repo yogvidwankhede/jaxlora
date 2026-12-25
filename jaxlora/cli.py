@@ -2,9 +2,9 @@
 from __future__ import annotations
 
 import argparse
-import json
 
 from . import config as config_module
+from .reproduce import STAGES, reproduce
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -20,10 +20,31 @@ def main(argv: list[str] | None = None) -> None:
             p.add_argument("--control", action="store_true", help="also compare JAX with a perturbed JAX run")
         if name == "sweep":
             p.add_argument("--seed", type=int, help="only the runs with this seed")
+    p = commands.add_parser("reproduce", help="rerun the committed experiments and compare")
+    p.add_argument("stages", nargs="*", help=f"any of {', '.join(STAGES)}; default: all")
+    p.add_argument("--out", help="default: reproduced, or reproduced-smoke")
+    p.add_argument("--smoke", action="store_true", help="minutes, not hours: two tiny runs per config file")
+    p.add_argument("--lock", help="directory used as a mkdir lock while computing")
+    p = commands.add_parser("compare", help="paired difference between two saved runs")
+    p.add_argument("a")
+    p.add_argument("b")
+    p.add_argument("--runs", default="results/runs")
     p = commands.add_parser("report", help="print the tables, or write them into Markdown files")
     p.add_argument("results", help="directory holding runs/, bench.json and the parity files")
     p.add_argument("--into", nargs="*", default=[])
     args = parser.parse_args(argv)
+
+    if args.command == "reproduce":
+        unknown = set(args.stages) - set(STAGES)
+        if unknown:
+            parser.error(f"unknown stage: {', '.join(sorted(unknown))}")
+        out = args.out or ("reproduced-smoke" if args.smoke else "reproduced")
+        reproduce(args.stages or list(STAGES), out, args.smoke, args.lock)
+        return
+    if args.command == "compare":
+        from .report import compare
+        print(compare(args.runs, args.a, args.b))
+        return
 
     if args.command == "report":
         from . import report
@@ -38,17 +59,13 @@ def main(argv: list[str] | None = None) -> None:
         from .sweep import sweep
         sweep([c for c in configs if args.seed is None or c.seed == args.seed], args.out, args.lock)
         return
-    from .runner import write_json
-    from .sweep import directory_lock
     if args.command == "parity":
-        from .parity import compare
-        rows = []
-        for c in configs:
-            rows.append(compare(c, args.lock, args.control))
-            print(json.dumps(rows[-1]), flush=True)
-            write_json(args.out, rows)
+        from .parity import compare_all
+        compare_all(configs, args.out, args.lock, args.control)
     else:
         from .bench import benchmark
+        from .runner import write_json
+        from .sweep import directory_lock
         with directory_lock(args.lock):
             write_json(args.out, benchmark(configs[0]))
 

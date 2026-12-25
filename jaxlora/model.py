@@ -1,7 +1,7 @@
 """DistilBERT encoder written in JAX, with LoRA adapters on any linear layer."""
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
 import jax
@@ -15,7 +15,7 @@ ALL_TARGETS = ATTENTION + FFN
 N_HEADS = 12
 
 Params = dict[str, jax.Array]
-# {"head": {...}} plus "lora" (adapters) or "encoder" (every weight, for full fine-tuning).
+# {"head": {...}} plus "lora" (adapters) and/or "encoder" (pretrained weights being trained, by name).
 Trainable = dict[str, Any]
 
 
@@ -36,22 +36,43 @@ def _weight_name(layer: int, target: str) -> str:
     return f"transformer.layer.{layer}.{block}.{target}.weight"
 
 
-def init_trainable(params: Params, method: str, rank: int, targets: Sequence[str], seed: int) -> Trainable:
-    """LoRA's A is random and B is zero, so training starts at the pretrained model."""
+def _init_lora(params: Params, r: np.random.Generator, rank: int, targets: Sequence[str]) -> Trainable:
+    """A is random and B is zero, so training starts at the pretrained model."""
+    lora = {}
+    for i in range(n_layers(params)):
+        for t in targets:
+            n_out, n_in = params[_weight_name(i, t)].shape
+            lora[f"{i}.{t}"] = {"a": jnp.asarray(r.normal(0, 1 / rank, (rank, n_in)), jnp.float32),
+                                "b": jnp.zeros((n_out, rank), jnp.float32)}
+    return {"lora": lora}
+
+
+def _init_full(params: Params, r: np.random.Generator, rank: int, targets: Sequence[str]) -> Trainable:
+    return {"encoder": dict(params)}
+
+
+def _init_head(params: Params, r: np.random.Generator, rank: int, targets: Sequence[str]) -> Trainable:
+    return {}
+
+
+def _init_bitfit(params: Params, r: np.random.Generator, rank: int, targets: Sequence[str]) -> Trainable:
+    """BitFit (Ben Zaken et al., 2021): every bias, including LayerNorm biases, and nothing else."""
+    return {"encoder": {k: v for k, v in params.items() if k.endswith(".bias")}}
+
+
+# Extension point: a method returns what it trains besides the head. See docs/RESEARCH.md.
+METHODS: dict[str, Callable[[Params, np.random.Generator, int, Sequence[str]], Trainable]] = {
+    "lora": _init_lora, "full": _init_full, "head": _init_head, "bitfit": _init_bitfit,
+}
+
+
+def init_trainable(params: Params, method: str, rank: int, targets: Sequence[str], seed: int,
+                   num_labels: int = 2) -> Trainable:
     r = np.random.default_rng(seed)
     dim = params["embeddings.word_embeddings.weight"].shape[1]
-    out: Trainable = {}
-    if method == "lora":
-        lora = {}
-        for i in range(n_layers(params)):
-            for t in targets:
-                n_out, n_in = params[_weight_name(i, t)].shape
-                lora[f"{i}.{t}"] = {"a": jnp.asarray(r.normal(0, 1 / rank, (rank, n_in)), jnp.float32),
-                                    "b": jnp.zeros((n_out, rank), jnp.float32)}
-        out["lora"] = lora
-    elif method == "full":
-        out["encoder"] = dict(params)
-    out["head"] = {"w": jnp.asarray(r.normal(0, 0.02, (2, dim)), jnp.float32), "b": jnp.zeros(2, jnp.float32)}
+    out = METHODS[method](params, r, rank, targets)
+    out["head"] = {"w": jnp.asarray(r.normal(0, 0.02, (num_labels, dim)), jnp.float32),
+                   "b": jnp.zeros(num_labels, jnp.float32)}
     return out
 
 
@@ -96,7 +117,7 @@ def encode(params: Params, ids: ArrayLike, mask: ArrayLike,
 
 def logits(params: Params, trainable: Trainable, ids: ArrayLike, mask: ArrayLike, scale: float = 2.0) -> jax.Array:
     """`params` is the pretrained encoder; anything in `trainable` takes precedence over it."""
-    weights = trainable.get("encoder", params)
+    weights = {**params, **trainable.get("encoder", {})}
     pooled = encode(weights, ids, mask, trainable.get("lora"), scale)[:, 0]
     head = trainable["head"]
     return pooled @ head["w"].T + head["b"]
