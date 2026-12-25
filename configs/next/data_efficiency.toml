@@ -1,0 +1,58 @@
+# Question: does the gap between LoRA and full fine-tuning change with the amount of training data?
+# Rates are the full-data ones, a first approximation: tune per size before drawing conclusions.
+# Epochs grow as the data shrinks, so every run takes about 2,000 steps.
+seeds = [0, 1, 2]
+
+[[run]]
+name = "lora-1000"
+[run.data]
+train_size = 1000
+[run.train]
+epochs = 64
+learning_rate = 2e-3
+
+[[run]]
+name = "full-1000"
+[run.data]
+train_size = 1000
+[run.model]
+method = "full"
+[run.train]
+epochs = 64
+learning_rate = 1e-4
+
+[[run]]
+name = "lora-4000"
+[run.data]
+train_size = 4000
+[run.train]
+epochs = 16
+learning_rate = 2e-3
+
+[[run]]
+name = "full-4000"
+[run.data]
+train_size = 4000
+[run.model]
+method = "full"
+[run.train]
+epochs = 16
+learning_rate = 1e-4
+
+[[run]]
+name = "lora-16000"
+[run.data]
+train_size = 16000
+[run.train]
+epochs = 4
+learning_rate = 2e-3
+
+[[run]]
+name = "full-16000"
+[run.data]
+train_size = 16000
+[run.model]
+method = "full"
+[run.train]
+epochs = 4
+learning_rate = 1e-4

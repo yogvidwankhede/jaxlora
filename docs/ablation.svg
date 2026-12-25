@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="330" font-family="sans-serif" font-size="12" fill="#1f2328">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="12" y="20" font-weight="bold">SST-2 accuracy minus full fine-tuning, percentage points (95% paired bootstrap interval, 3 seeds)</text>
+<line x1="150.0" y1="36" x2="150.0" y2="288" stroke="#d0d7de"/>
+<text x="150.0" y="306" text-anchor="middle">-10</text>
+<line x1="230.0" y1="36" x2="230.0" y2="288" stroke="#d0d7de"/>
+<text x="230.0" y="306" text-anchor="middle">-8</text>
+<line x1="310.0" y1="36" x2="310.0" y2="288" stroke="#d0d7de"/>
+<text x="310.0" y="306" text-anchor="middle">-6</text>
+<line x1="390.0" y1="36" x2="390.0" y2="288" stroke="#d0d7de"/>
+<text x="390.0" y="306" text-anchor="middle">-4</text>
+<line x1="470.0" y1="36" x2="470.0" y2="288" stroke="#d0d7de"/>
+<text x="470.0" y="306" text-anchor="middle">-2</text>
+<line x1="550.0" y1="36" x2="550.0" y2="288" stroke="#57606a"/>
+<text x="550.0" y="306" text-anchor="middle">0</text>
+<line x1="630.0" y1="36" x2="630.0" y2="288" stroke="#d0d7de"/>
+<text x="630.0" y="306" text-anchor="middle">2</text>
+<text x="140" y="54" text-anchor="end">lora-qv-r64</text>
+<line x1="470.5" y1="50" x2="562.2" y2="50" stroke="#0969da" stroke-width="2"/>
+<circle cx="516.4" cy="50" r="4" fill="#0969da"/>
+<text x="140" y="82" text-anchor="end">lora-ffn-r8</text>
+<line x1="462.8" y1="78" x2="543.9" y2="78" stroke="#0969da" stroke-width="2"/>
+<circle cx="504.1" cy="78" r="4" fill="#0969da"/>
+<text x="140" y="110" text-anchor="end">lora-attn-r8</text>
+<line x1="450.6" y1="106" x2="543.9" y2="106" stroke="#0969da" stroke-width="2"/>
+<circle cx="498.0" cy="106" r="4" fill="#0969da"/>
+<text x="140" y="138" text-anchor="end">lora-all-r8</text>
+<line x1="453.7" y1="134" x2="537.8" y2="134" stroke="#0969da" stroke-width="2"/>
+<circle cx="496.5" cy="134" r="4" fill="#0969da"/>
+<text x="140" y="166" text-anchor="end">lora-qv-r8</text>
+<line x1="435.3" y1="162" x2="533.2" y2="162" stroke="#0969da" stroke-width="2"/>
+<circle cx="484.3" cy="162" r="4" fill="#0969da"/>
+<text x="140" y="194" text-anchor="end">lora-qv-r16</text>
+<line x1="423.1" y1="190" x2="520.9" y2="190" stroke="#0969da" stroke-width="2"/>
+<circle cx="473.5" cy="190" r="4" fill="#0969da"/>
+<text x="140" y="222" text-anchor="end">lora-qv-r4</text>
+<line x1="398.6" y1="218" x2="502.6" y2="218" stroke="#0969da" stroke-width="2"/>
+<circle cx="450.6" cy="218" r="4" fill="#0969da"/>
+<text x="140" y="250" text-anchor="end">lora-qv-r1</text>
+<line x1="375.7" y1="246" x2="493.4" y2="246" stroke="#0969da" stroke-width="2"/>
+<circle cx="435.3" cy="246" r="4" fill="#0969da"/>
+<text x="140" y="278" text-anchor="end">head</text>
+<line x1="184.6" y1="274" x2="348.2" y2="274" stroke="#8250df" stroke-width="2"/>
+<circle cx="267.1" cy="274" r="4" fill="#8250df"/>
+<text x="390.0" y="324" text-anchor="middle">points</text>
+</svg>

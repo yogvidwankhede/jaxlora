@@ -75,6 +75,15 @@ class CompareTests(unittest.TestCase):
         line = report.compare("results/runs", "full", "head")
         self.assertIn("full minus head", line)
         self.assertIn("+7.1", line)
+        self.assertIn("+7.1", report.compare("results/runs", "full", "head", "results/runs"))
+
+
+class FigureTests(unittest.TestCase):
+    def test_committed_figure_is_generated_from_the_committed_results(self):
+        svg = report.figure(report.load_runs("results/runs"), "full")
+        self.assertEqual(svg.count("<circle"), 9)
+        with open("docs/ablation.svg") as f:
+            self.assertEqual(f.read(), svg)
 
 
 if __name__ == "__main__":

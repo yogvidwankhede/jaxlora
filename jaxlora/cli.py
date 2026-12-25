@@ -28,10 +28,14 @@ def main(argv: list[str] | None = None) -> None:
     p = commands.add_parser("compare", help="paired difference between two saved runs")
     p.add_argument("a")
     p.add_argument("b")
-    p.add_argument("--runs", default="results/runs")
+    p.add_argument("--runs", default="results/runs", help="directory holding run a (and b)")
+    p.add_argument("--against", help="directory holding run b, if different")
+    p = commands.add_parser("rates", help="best learning rate per configuration in a directory of dev runs")
+    p.add_argument("runs")
     p = commands.add_parser("report", help="print the tables, or write them into Markdown files")
     p.add_argument("results", help="directory holding runs/, bench.json and the parity files")
     p.add_argument("--into", nargs="*", default=[])
+    p.add_argument("--figure", help="also write the ablation figure to this SVG file")
     args = parser.parse_args(argv)
 
     if args.command == "reproduce":
@@ -43,14 +47,22 @@ def main(argv: list[str] | None = None) -> None:
         return
     if args.command == "compare":
         from .report import compare
-        print(compare(args.runs, args.a, args.b))
+        print(compare(args.runs, args.a, args.b, args.against))
         return
 
+    if args.command == "rates":
+        from .report import best_rates, load_runs
+        for name, rate in best_rates(load_runs(args.runs)).items():
+            print(f"{name}: {rate:g}")
+        return
     if args.command == "report":
         from . import report
         generated = report.blocks(args.results)
         for path in args.into:
             report.embed(path, generated)
+        if args.figure:
+            with open(args.figure, "w") as f:
+                f.write(report.figure(report.load_runs(f"{args.results}/runs"), "full"))
         print("\n".join(generated.values()), end="")
         return
 

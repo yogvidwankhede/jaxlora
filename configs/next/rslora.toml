@@ -1,0 +1,149 @@
+# Question: does scaling adapters by alpha / sqrt(rank) (rsLoRA) remove the need to tune the rate per rank?
+# Dev-split grid, the rsLoRA counterpart of configs/lr_lora.toml. alpha / rank and alpha / sqrt(rank)
+# agree at rank 1, so rank 1 is already covered there.
+[base.data]
+train_size = 16000
+eval_split = "dev"
+
+[base.model]
+scaling = "rslora"
+
+[[run]]
+name = "rslora-r4-lr1.25e-4"
+[run.model]
+rank = 4
+[run.train]
+learning_rate = 1.25e-4
+
+[[run]]
+name = "rslora-r4-lr2.5e-4"
+[run.model]
+rank = 4
+[run.train]
+learning_rate = 2.5e-4
+
+[[run]]
+name = "rslora-r4-lr5e-4"
+[run.model]
+rank = 4
+[run.train]
+learning_rate = 5e-4
+
+[[run]]
+name = "rslora-r4-lr1e-3"
+[run.model]
+rank = 4
+[run.train]
+learning_rate = 1e-3
+
+[[run]]
+name = "rslora-r4-lr2e-3"
+[run.model]
+rank = 4
+[run.train]
+learning_rate = 2e-3
+
+[[run]]
+name = "rslora-r8-lr1.25e-4"
+[run.model]
+rank = 8
+[run.train]
+learning_rate = 1.25e-4
+
+[[run]]
+name = "rslora-r8-lr2.5e-4"
+[run.model]
+rank = 8
+[run.train]
+learning_rate = 2.5e-4
+
+[[run]]
+name = "rslora-r8-lr5e-4"
+[run.model]
+rank = 8
+[run.train]
+learning_rate = 5e-4
+
+[[run]]
+name = "rslora-r8-lr1e-3"
+[run.model]
+rank = 8
+[run.train]
+learning_rate = 1e-3
+
+[[run]]
+name = "rslora-r8-lr2e-3"
+[run.model]
+rank = 8
+[run.train]
+learning_rate = 2e-3
+
+[[run]]
+name = "rslora-r16-lr1.25e-4"
+[run.model]
+rank = 16
+[run.train]
+learning_rate = 1.25e-4
+
+[[run]]
+name = "rslora-r16-lr2.5e-4"
+[run.model]
+rank = 16
+[run.train]
+learning_rate = 2.5e-4
+
+[[run]]
+name = "rslora-r16-lr5e-4"
+[run.model]
+rank = 16
+[run.train]
+learning_rate = 5e-4
+
+[[run]]
+name = "rslora-r16-lr1e-3"
+[run.model]
+rank = 16
+[run.train]
+learning_rate = 1e-3
+
+[[run]]
+name = "rslora-r16-lr2e-3"
+[run.model]
+rank = 16
+[run.train]
+learning_rate = 2e-3
+
+[[run]]
+name = "rslora-r64-lr1.25e-4"
+[run.model]
+rank = 64
+[run.train]
+learning_rate = 1.25e-4
+
+[[run]]
+name = "rslora-r64-lr2.5e-4"
+[run.model]
+rank = 64
+[run.train]
+learning_rate = 2.5e-4
+
+[[run]]
+name = "rslora-r64-lr5e-4"
+[run.model]
+rank = 64
+[run.train]
+learning_rate = 5e-4
+
+[[run]]
+name = "rslora-r64-lr1e-3"
+[run.model]
+rank = 64
+[run.train]
+learning_rate = 1e-3
+
+[[run]]
+name = "rslora-r64-lr2e-3"
+[run.model]
+rank = 64
+[run.train]
+learning_rate = 2e-3

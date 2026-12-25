@@ -1,0 +1,12 @@
+# Question: how often is a full-data run unstable at the rate the dev split chose? Seeds 3 to 7 at both rates.
+seeds = [3, 4, 5, 6, 7]
+
+[[run]]
+name = "lora-qv-r8"
+[run.train]
+learning_rate = 2e-3
+
+[[run]]
+name = "lora-qv-r8-half-rate"
+[run.train]
+learning_rate = 1e-3

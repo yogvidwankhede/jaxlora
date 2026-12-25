@@ -14,7 +14,7 @@ def small(**train):
 
 class ConfigTests(unittest.TestCase):
     def test_every_committed_config_loads(self):
-        for path in glob.glob("configs/*.toml"):
+        for path in glob.glob("configs/**/*.toml", recursive=True):
             with self.subTest(path=path):
                 self.assertTrue(config.load(path))
 

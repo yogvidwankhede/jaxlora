@@ -1,5 +1,7 @@
 # LoRA on DistilBERT in JAX: implementation, checks and an ablation on SST-2
 
+See also the [research guide](RESEARCH.md): how to reproduce this, where to extend it and what is open.
+
 ## 1. Question and scope
 Two questions. First, does a from-scratch JAX encoder with LoRA adapters train the same way as a PyTorch
 reference? Second, on SST-2, how much do adapter rank and target modules matter, compared with training only
@@ -18,7 +20,8 @@ A LoRA adapter adds `(alpha / rank) * x A^T B^T` to the output of a chosen linea
 from N(0, (1/rank)^2), `B` zero and `alpha` fixed at 16, so every rank starts exactly at the pretrained model.
 
 Three methods share one code path: `head` trains the classifier only, `lora` trains adapters and classifier,
-`full` trains every weight and the classifier.
+`full` trains every weight and the classifier. A fourth method, `bitfit`, passes the parity test but was not run
+on SST-2.
 
 Dropout is off everywhere. That makes the framework comparison exact and is a departure from the usual recipe,
 most relevant to full fine-tuning.
@@ -96,6 +99,8 @@ reproducible across implementations, although accuracy moved by only 0.2 points.
 | always the majority class | 0 | - | 0.5092 | - | - |
 <!-- results:end -->
 
+![Accuracy minus full fine-tuning](ablation.svg)
+
 ### 4.3 What the table supports
 - **Full fine-tuning is best.** Seven of the eight LoRA configurations have intervals entirely below it. Rank 64
   on `q_lin`/`v_lin` is 0.8 points behind with an interval that includes zero: unresolved, not equal.
@@ -112,7 +117,9 @@ The first grid (`results/lr`) found a cliff: rank 8 on `q_lin`/`v_lin` scored 0.
 to 0.57 at 4e-3. Rank 1 predicted the majority class at every rate from 5e-4 to 4e-3 and trained normally at
 2.5e-4 and below (best 6e-5). The likely reason is that with `alpha` fixed, the update to a layer's output per
 optimiser step is larger at low rank: the scale is 16 at rank 1 and 2 at rank 8. A single shared learning rate
-would have reported rank 1 as useless. Each configuration therefore got its own rate.
+would have reported rank 1 as useless. Each configuration therefore got its own rate. How the `alpha / rank`
+scale behaves across ranks has been studied by Kalajdzievski, who proposes `alpha / sqrt(rank)`; that option
+exists here (`scaling = "rslora"`) but has not been run.
 
 Because a full-data run at 2e-3 is sensitive (4.1), ranks 8, 16 and 64 were repeated at 1e-3. This check was
 added after the ablation and does not replace its rows. At the chosen rates rank 64 is highest of the three; at
@@ -178,4 +185,5 @@ average was 2.6 when the run began; this is a desktop machine, not an isolated b
 - Sanh et al., DistilBERT, a distilled version of BERT, arXiv:1910.01108.
 - Wang et al., GLUE, arXiv:1804.07461. Socher et al., SST, EMNLP 2013.
 - Xu et al., GSPMD: General and Scalable Parallelization for ML Computation Graphs, arXiv:2105.04663.
+- Kalajdzievski, A Rank Stabilization Scaling Factor for Fine-Tuning with LoRA, arXiv:2312.03732.
 - Ben Zaken et al., BitFit, arXiv:2106.10199 (another small-parameter baseline, not run here).

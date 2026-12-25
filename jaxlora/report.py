@@ -77,15 +77,49 @@ def best_rates(runs: dict[str, list[dict[str, Any]]]) -> dict[str, float]:
     return {k: rate for k, (_, rate) in best.items()}
 
 
-def compare(directory: str, a: str, b: str) -> str:
-    """Paired difference between two runs, by name, from their saved predictions."""
-    runs = load_runs(directory)
-    missing = [n for n in (a, b) if n not in runs]
-    if missing:
-        raise SystemExit(f"no run named {', '.join(missing)} in {directory}; found: {', '.join(sorted(runs))}")
-    d, low, high = paired_interval(runs[a], runs[b])
+def compare(directory: str, a: str, b: str, other: str | None = None) -> str:
+    """Paired difference between two runs, by name, from their saved predictions. `b` may live in `other`."""
+    found = []
+    for name, where in ((a, directory), (b, other or directory)):
+        runs = load_runs(where)
+        if name not in runs:
+            raise SystemExit(f"no run named {name} in {where}; found: {', '.join(sorted(runs))}")
+        found.append(runs[name])
+    first, second = found
+    d, low, high = paired_interval(first, second)
     return (f"{a} minus {b}: {100 * d:+.1f} points, 95% CI {100 * low:+.1f} to {100 * high:+.1f} "
-            f"({len(runs[a])} and {len(runs[b])} seeds, {len(runs[a][0]['labels'])} examples)")
+            f"({len(first)} and {len(second)} seeds, {len(first[0]['labels'])} examples)")
+
+
+def figure(runs: dict[str, list[dict[str, Any]]], reference: str) -> str:
+    """SVG: each run's accuracy minus `reference`, with its paired 95% interval."""
+    rows = sorted(((paired_interval(runs[n], runs[reference]), n) for n in runs if n != reference), reverse=True)
+    left, width, height, step = 150, 480, 28 * len(rows) + 78, 28
+    low = 2 * int(min(r[0][1] for r in rows) * 50 - 1)  # in points, rounded out to an even number
+    high = 2
+
+    def x(points: float) -> float:
+        return round(left + width * (points - low) / (high - low), 1)
+
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{left + width + 30}" height="{height}" '
+           'font-family="sans-serif" font-size="12" fill="#1f2328">',
+           '<rect width="100%" height="100%" fill="#ffffff"/>',
+           '<text x="12" y="20" font-weight="bold">SST-2 accuracy minus full fine-tuning, percentage points '
+           '(95% paired bootstrap interval, 3 seeds)</text>']
+    bottom = 36 + step * len(rows)
+    for tick in range(low, high + 1, 2):
+        colour = "#57606a" if tick == 0 else "#d0d7de"
+        out.append(f'<line x1="{x(tick)}" y1="36" x2="{x(tick)}" y2="{bottom}" stroke="{colour}"/>')
+        out.append(f'<text x="{x(tick)}" y="{bottom + 18}" text-anchor="middle">{tick}</text>')
+    for i, ((d, lo, hi), name) in enumerate(rows):
+        y = 36 + step * i + step // 2
+        colour = "#8250df" if name == "head" else "#0969da"
+        out.append(f'<text x="{left - 10}" y="{y + 4}" text-anchor="end">{name}</text>')
+        out.append(f'<line x1="{x(100 * lo)}" y1="{y}" x2="{x(100 * hi)}" y2="{y}" stroke="{colour}" '
+                   'stroke-width="2"/>')
+        out.append(f'<circle cx="{x(100 * d)}" cy="{y}" r="4" fill="{colour}"/>')
+    out.append(f'<text x="{left + width / 2}" y="{height - 6}" text-anchor="middle">points</text>')
+    return "\n".join([*out, "</svg>"]) + "\n"
 
 
 def against(committed: str, reproduced: str) -> str:
