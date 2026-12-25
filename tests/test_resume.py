@@ -8,7 +8,7 @@ from unittest import mock
 
 import numpy as np
 
-from jaxlora import checkpoint, config, model, runner
+from jaxlora import checkpoint, config, model, parity, runner
 from tests.util import split, tiny
 
 
@@ -64,6 +64,11 @@ class ResumeTests(unittest.TestCase):
             params = model.from_torch(tiny().state_dict())
             with self.assertRaises(ValueError):
                 runner.fit(make(alpha=4.0), params, split(24), split(8, 1), f"{d}/run.npz")
+
+    def test_parity_gap_summary(self):
+        summary = parity.gaps([1.0, 1.0, 1.0], [1.0, 1.0, 1.5])
+        self.assertEqual(summary["max_loss_gap"], 0.5)
+        self.assertEqual(summary["max_loss_gap_up_to_step"], {"1": 0.0})
 
 
 if __name__ == "__main__":

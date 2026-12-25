@@ -59,3 +59,43 @@ name = "head-lr2e-2"
 method = "head"
 [run.train]
 learning_rate = 2e-2
+
+# The first grid chose its largest rate for all three methods, so it was extended.
+
+[[run]]
+name = "lora-lr4e-3"
+[run.train]
+learning_rate = 4e-3
+
+[[run]]
+name = "lora-lr8e-3"
+[run.train]
+learning_rate = 8e-3
+
+[[run]]
+name = "full-lr2e-4"
+[run.model]
+method = "full"
+[run.train]
+learning_rate = 2e-4
+
+[[run]]
+name = "full-lr4e-4"
+[run.model]
+method = "full"
+[run.train]
+learning_rate = 4e-4
+
+[[run]]
+name = "head-lr5e-2"
+[run.model]
+method = "head"
+[run.train]
+learning_rate = 5e-2
+
+[[run]]
+name = "head-lr1e-1"
+[run.model]
+method = "head"
+[run.train]
+learning_rate = 1e-1

@@ -7,12 +7,12 @@ import os
 import time
 from collections.abc import Iterator
 
-from . import data, runner
+from . import data, model, runner
 from .config import Config
 
 
 @contextlib.contextmanager
-def directory_lock(path: str | None, poll_seconds: float = 20.0) -> Iterator[None]:
+def directory_lock(path: str | None, poll_seconds: float = 3.0) -> Iterator[None]:
     """A `mkdir` lock, for sharing one machine between jobs. Does nothing if `path` is None."""
     if path is None:
         yield
@@ -31,7 +31,7 @@ def directory_lock(path: str | None, poll_seconds: float = 20.0) -> Iterator[Non
 
 def sweep(configs: list[Config], out: str, lock: str | None = None, checkpoints: str = "checkpoints") -> None:
     os.makedirs(checkpoints, exist_ok=True)
-    params = None
+    encoders: dict[tuple[str, str], model.Params] = {}
     for config in configs:
         path = os.path.join(out, f"{config.name}-seed{config.seed}.json")
         if os.path.exists(path):
@@ -39,8 +39,10 @@ def sweep(configs: list[Config], out: str, lock: str | None = None, checkpoints:
                 if json.load(f)["fingerprint"] != config.fingerprint():
                     raise ValueError(f"{path} was produced by a different configuration; remove it to rerun")
             continue
-        if params is None:
-            params = runner.load_encoder(config)
+        key = (config.model.name, config.model.revision)
+        if key not in encoders:
+            encoders[key] = runner.load_encoder(config)
+        params = encoders[key]
         ckpt = os.path.join(checkpoints, f"{config.name}-seed{config.seed}-{config.fingerprint()}.npz")
         with directory_lock(lock):
             train_split, eval_split = data.load(config)

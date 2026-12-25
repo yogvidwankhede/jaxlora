@@ -1,0 +1,77 @@
+# Full SST-2 training split (67,349 rows), one epoch, three seeds.
+# Each learning rate is the best on the dev split (configs/lr.toml and configs/lr_lora.toml).
+seeds = [0, 1, 2]
+
+[base.train]
+checkpoint_every = 250
+
+# Baselines
+[[run]]
+name = "head"
+[run.model]
+method = "head"
+[run.train]
+learning_rate = 5e-2
+
+[[run]]
+name = "full"
+[run.model]
+method = "full"
+[run.train]
+learning_rate = 1e-4
+
+# Rank, with adapters on the query and value projections
+[[run]]
+name = "lora-qv-r1"
+[run.model]
+rank = 1
+[run.train]
+learning_rate = 6e-05
+
+[[run]]
+name = "lora-qv-r4"
+[run.model]
+rank = 4
+[run.train]
+learning_rate = 1e-3
+
+[[run]]
+name = "lora-qv-r8"
+[run.train]
+learning_rate = 2e-3
+
+[[run]]
+name = "lora-qv-r16"
+[run.model]
+rank = 16
+[run.train]
+learning_rate = 2e-3
+
+[[run]]
+name = "lora-qv-r64"
+[run.model]
+rank = 64
+[run.train]
+learning_rate = 2e-3
+
+# Target modules at rank 8
+[[run]]
+name = "lora-attn-r8"
+[run.model]
+targets = ["q_lin", "k_lin", "v_lin", "out_lin"]
+[run.train]
+learning_rate = 1e-3
+
+[[run]]
+name = "lora-ffn-r8"
+[run.model]
+targets = ["lin1", "lin2"]
+[run.train]
+learning_rate = 1e-3
+
+[[run]]
+name = "lora-all-r8"
+[run.model]
+targets = ["q_lin", "k_lin", "v_lin", "out_lin", "lin1", "lin2"]
+[run.train]
+learning_rate = 1e-3

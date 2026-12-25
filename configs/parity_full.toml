@@ -1,12 +1,19 @@
-# The same comparison on every training row, with the settings used by the sweep, one seed per method.
+# The same comparison on every training row, one seed. The first and last use the sweep's settings. The middle
+# one halves twice the LoRA rate, away from the collapse seen at 4e-3 on the dev split.
+# Run with --control.
 [[run]]
 name = "parity-full-data-lora"
 [run.train]
-learning_rate = 1e-3
+learning_rate = 2e-3
+
+[[run]]
+name = "parity-full-data-lora-lr5e-4"
+[run.train]
+learning_rate = 5e-4
 
 [[run]]
 name = "parity-full-data-full"
 [run.model]
 method = "full"
 [run.train]
-learning_rate = 5e-5
+learning_rate = 1e-4

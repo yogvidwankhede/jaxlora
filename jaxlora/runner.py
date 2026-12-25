@@ -35,11 +35,12 @@ class Result:
 
 
 def fit(config: Config, params: model.Params, train_split: data.Split, eval_split: data.Split,
-        checkpoint_path: str | None = None, on_step: Callable[[int], None] | None = None) -> Result:
+        checkpoint_path: str | None = None, on_step: Callable[[int], None] | None = None,
+        initial: model.Trainable | None = None) -> Result:
     """Train from `config`, resuming from `checkpoint_path` if it exists."""
     order = data.train_order(train_split, config)
     m = config.model
-    trainable = model.init_trainable(params, m.method, m.rank, m.targets, config.seed)
+    trainable = initial or model.init_trainable(params, m.method, m.rank, m.targets, config.seed)
     optimizer = train.make_optimizer(config, len(order))
     opt_state = optimizer.init(trainable)
     done, losses = 0, []

@@ -10,7 +10,11 @@ from typing import Any
 import numpy as np
 import numpy.typing as npt
 
-BEGIN, END = "<!-- results:begin -->", "<!-- results:end -->"
+from . import bench
+
+
+def markers(name: str) -> tuple[str, str]:
+    return f"<!-- {name}:begin -->", f"<!-- {name}:end -->"
 
 
 def load_runs(directory: str) -> dict[str, list[dict[str, Any]]]:
@@ -62,13 +66,83 @@ def table(runs: dict[str, list[dict[str, Any]]], reference: str) -> str:
     return "\n".join(lines) + "\n"
 
 
-def embed(path: str, block: str) -> bool:
-    """Replace the marked block in `path`. Returns whether it changed."""
+def best_rates(runs: dict[str, list[dict[str, Any]]]) -> dict[str, float]:
+    """For runs named `<configuration>-lr<rate>`, the rate with the highest dev accuracy."""
+    best: dict[str, tuple[float, float]] = {}
+    for name, entries in runs.items():
+        key = name.rsplit("-lr", 1)[0]
+        score = float(np.mean([e["accuracy"] for e in entries]))
+        if key not in best or score > best[key][0]:
+            best[key] = (score, entries[0]["config"]["train"]["learning_rate"])
+    return {k: rate for k, (_, rate) in best.items()}
+
+
+def stability_table(runs: dict[str, list[dict[str, Any]]], reruns: dict[str, list[dict[str, Any]]]) -> str:
+    """Each `<name>-half-rate` rerun next to the run it repeats."""
+    lines = ["| configuration | rate | accuracy, mean (min to max) | half rate | accuracy, mean (min to max) |",
+             "|---|---:|---|---:|---|"]
+
+    def cells(entries: list[dict[str, Any]]) -> str:
+        acc = [e["accuracy"] for e in entries]
+        rate = entries[0]["config"]["train"]["learning_rate"]
+        return f"{rate:g} | {np.mean(acc):.4f} ({min(acc):.4f} to {max(acc):.4f})"
+
+    for name, entries in reruns.items():
+        base = name.removesuffix("-half-rate")
+        lines.append(f"| `{base}` | {cells(runs[base])} | {cells(entries)} |")
+    return "\n".join(lines) + "\n"
+
+
+def parity_table(rows: list[dict[str, Any]]) -> str:
+    """Two-thousand-example seeds are pooled into one line; full-data runs get one each."""
+    lines = ["| comparison | training rows | seeds | JAX accuracy | PyTorch accuracy | predictions that differ "
+             "| largest loss gap | JAX against perturbed JAX: differ, gap |",
+             "|---|---:|---:|---:|---:|---:|---:|---|"]
+    groups: dict[str, list[dict[str, Any]]] = collections.defaultdict(list)
+    for row in rows:
+        groups[row["name"]].append(row)
+    for name, g in groups.items():
+        control = g[0].get("jax_against_perturbed_jax")
+        yardstick = f"{control['disagreements']}, {control['max_loss_gap']:.1e}" if control else "not run"
+        ours, theirs = (np.mean([r[k] for r in g]) for k in ("jax_accuracy", "torch_accuracy"))
+        lines.append(f"| `{name}` | {g[0]['train_examples']:,} | {len(g)} | {ours:.4f} | {theirs:.4f} | "
+                     f"{sum(r['disagreements'] for r in g)} of {sum(r['eval_examples'] for r in g):,} | "
+                     f"{max(r['max_loss_gap'] for r in g):.1e} | {yardstick} |")
+    return "\n".join(lines) + "\n"
+
+
+def _read(path: str) -> Any:
+    with open(path) as f:
+        return json.load(f)
+
+
+def blocks(results: str) -> dict[str, str]:
+    """Every generated table, from whichever results exist under `results`."""
+    runs = load_runs(os.path.join(results, "runs"))
+    out = {"results": table(runs, "full")}
+    reruns = load_runs(os.path.join(results, "stability"))
+    if reruns:
+        out["stability"] = stability_table(runs, reruns)
+    parity = [row for name in ("parity.json", "parity_full.json")
+              if os.path.exists(path := os.path.join(results, name)) for row in _read(path)]
+    if parity:
+        out["parity"] = parity_table(parity)
+    if os.path.exists(path := os.path.join(results, "bench.json")):
+        out["bench"] = bench.table(_read(path))
+    return out
+
+
+def embed(path: str, generated: dict[str, str]) -> bool:
+    """Replace each marked block that appears in `path`. Returns whether it changed."""
     with open(path) as f:
         text = f.read()
-    head, rest = text.split(BEGIN)
-    _, tail = rest.split(END)
-    new = f"{head}{BEGIN}\n{block}{END}{tail}"
+    new = text
+    for name, block in generated.items():
+        begin, end = markers(name)
+        if begin in new:
+            head, rest = new.split(begin)
+            _, tail = rest.split(end)
+            new = f"{head}{begin}\n{block}{end}{tail}"
     if new != text:
         with open(path, "w") as f:
             f.write(new)

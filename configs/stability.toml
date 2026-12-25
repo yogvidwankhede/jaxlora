@@ -1,0 +1,19 @@
+# Added after the ablation. Ranks 8, 16 and 64 were run at 2e-3, one doubling below the collapse seen on the
+# dev split, and a full-data run at that rate proved sensitive to rounding. These repeat them at half the rate.
+# Reported separately; the ablation table keeps the rates chosen in advance.
+seeds = [0, 1, 2]
+
+[base.train]
+learning_rate = 1e-3
+checkpoint_every = 250
+
+[[run]]
+name = "lora-qv-r8-half-rate"
+[[run]]
+name = "lora-qv-r16-half-rate"
+[run.model]
+rank = 16
+[[run]]
+name = "lora-qv-r64-half-rate"
+[run.model]
+rank = 64

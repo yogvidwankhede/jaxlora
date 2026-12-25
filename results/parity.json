@@ -1,0 +1,97 @@
+[
+ {
+  "name": "parity-2k-lora",
+  "seed": 0,
+  "fingerprint": "2cc754f9cf832aa9",
+  "train_examples": 2000,
+  "steps": 126,
+  "eval_examples": 872,
+  "jax_accuracy": 0.8509174311926605,
+  "torch_accuracy": 0.8509174311926605,
+  "disagreements": 0,
+  "max_loss_gap": 3.7401914596557617e-06,
+  "max_loss_gap_up_to_step": {
+   "1": 0.0,
+   "10": 5.364418029785156e-07,
+   "100": 3.7401914596557617e-06
+  },
+  "jax_seconds_not_a_benchmark": 21.2,
+  "torch_seconds_not_a_benchmark": 24.8
+ },
+ {
+  "name": "parity-2k-lora",
+  "seed": 1,
+  "fingerprint": "7d6e36e408b7e3f3",
+  "train_examples": 2000,
+  "steps": 126,
+  "eval_examples": 872,
+  "jax_accuracy": 0.8658256880733946,
+  "torch_accuracy": 0.8658256880733946,
+  "disagreements": 0,
+  "max_loss_gap": 4.842877388000488e-06,
+  "max_loss_gap_up_to_step": {
+   "1": 5.960464477539063e-08,
+   "10": 1.0728836059570312e-06,
+   "100": 4.842877388000488e-06
+  },
+  "jax_seconds_not_a_benchmark": 21.1,
+  "torch_seconds_not_a_benchmark": 24.8
+ },
+ {
+  "name": "parity-2k-lora",
+  "seed": 2,
+  "fingerprint": "157f64200ca4306c",
+  "train_examples": 2000,
+  "steps": 126,
+  "eval_examples": 872,
+  "jax_accuracy": 0.8589449541284404,
+  "torch_accuracy": 0.8589449541284404,
+  "disagreements": 0,
+  "max_loss_gap": 6.020069122314453e-06,
+  "max_loss_gap_up_to_step": {
+   "1": 5.960464477539063e-08,
+   "10": 4.172325134277344e-07,
+   "100": 6.020069122314453e-06
+  },
+  "jax_seconds_not_a_benchmark": 21.2,
+  "torch_seconds_not_a_benchmark": 25.5
+ },
+ {
+  "name": "parity-2k-lora",
+  "seed": 3,
+  "fingerprint": "db46c70bacf7c129",
+  "train_examples": 2000,
+  "steps": 126,
+  "eval_examples": 872,
+  "jax_accuracy": 0.8497706422018348,
+  "torch_accuracy": 0.8497706422018348,
+  "disagreements": 0,
+  "max_loss_gap": 4.425644874572754e-06,
+  "max_loss_gap_up_to_step": {
+   "1": 5.960464477539063e-08,
+   "10": 4.172325134277344e-07,
+   "100": 3.874301910400391e-06
+  },
+  "jax_seconds_not_a_benchmark": 21.3,
+  "torch_seconds_not_a_benchmark": 24.8
+ },
+ {
+  "name": "parity-2k-lora",
+  "seed": 4,
+  "fingerprint": "6f55ee17678359bc",
+  "train_examples": 2000,
+  "steps": 126,
+  "eval_examples": 872,
+  "jax_accuracy": 0.8646788990825688,
+  "torch_accuracy": 0.8646788990825688,
+  "disagreements": 0,
+  "max_loss_gap": 6.67572021484375e-06,
+  "max_loss_gap_up_to_step": {
+   "1": 5.960464477539063e-08,
+   "10": 4.172325134277344e-07,
+   "100": 6.67572021484375e-06
+  },
+  "jax_seconds_not_a_benchmark": 21.2,
+  "torch_seconds_not_a_benchmark": 24.8
+ }
+]

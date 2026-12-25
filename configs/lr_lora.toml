@@ -1,0 +1,232 @@
+# The effective step of an adapter depends on its rank (scale alpha/rank, A ~ N(0, 1/rank^2)) and on where
+# it sits, so every LoRA configuration gets its own learning rate. Same data as lr.toml.
+# (rank 8 on q_lin and v_lin is in lr.toml.)
+[base.data]
+train_size = 16000
+eval_split = "dev"
+
+[[run]]
+name = "qv-r1-lr5e-4"
+[run.model]
+rank = 1
+[run.train]
+learning_rate = 5e-4
+
+[[run]]
+name = "qv-r1-lr1e-3"
+[run.model]
+rank = 1
+[run.train]
+learning_rate = 1e-3
+
+[[run]]
+name = "qv-r1-lr2e-3"
+[run.model]
+rank = 1
+[run.train]
+learning_rate = 2e-3
+
+[[run]]
+name = "qv-r1-lr4e-3"
+[run.model]
+rank = 1
+[run.train]
+learning_rate = 4e-3
+
+[[run]]
+name = "qv-r4-lr5e-4"
+[run.model]
+rank = 4
+[run.train]
+learning_rate = 5e-4
+
+[[run]]
+name = "qv-r4-lr1e-3"
+[run.model]
+rank = 4
+[run.train]
+learning_rate = 1e-3
+
+[[run]]
+name = "qv-r4-lr2e-3"
+[run.model]
+rank = 4
+[run.train]
+learning_rate = 2e-3
+
+[[run]]
+name = "qv-r4-lr4e-3"
+[run.model]
+rank = 4
+[run.train]
+learning_rate = 4e-3
+
+[[run]]
+name = "qv-r16-lr5e-4"
+[run.model]
+rank = 16
+[run.train]
+learning_rate = 5e-4
+
+[[run]]
+name = "qv-r16-lr1e-3"
+[run.model]
+rank = 16
+[run.train]
+learning_rate = 1e-3
+
+[[run]]
+name = "qv-r16-lr2e-3"
+[run.model]
+rank = 16
+[run.train]
+learning_rate = 2e-3
+
+[[run]]
+name = "qv-r16-lr4e-3"
+[run.model]
+rank = 16
+[run.train]
+learning_rate = 4e-3
+
+[[run]]
+name = "qv-r64-lr5e-4"
+[run.model]
+rank = 64
+[run.train]
+learning_rate = 5e-4
+
+[[run]]
+name = "qv-r64-lr1e-3"
+[run.model]
+rank = 64
+[run.train]
+learning_rate = 1e-3
+
+[[run]]
+name = "qv-r64-lr2e-3"
+[run.model]
+rank = 64
+[run.train]
+learning_rate = 2e-3
+
+[[run]]
+name = "qv-r64-lr4e-3"
+[run.model]
+rank = 64
+[run.train]
+learning_rate = 4e-3
+
+[[run]]
+name = "attn-r8-lr5e-4"
+[run.model]
+targets = ["q_lin", "k_lin", "v_lin", "out_lin"]
+[run.train]
+learning_rate = 5e-4
+
+[[run]]
+name = "attn-r8-lr1e-3"
+[run.model]
+targets = ["q_lin", "k_lin", "v_lin", "out_lin"]
+[run.train]
+learning_rate = 1e-3
+
+[[run]]
+name = "attn-r8-lr2e-3"
+[run.model]
+targets = ["q_lin", "k_lin", "v_lin", "out_lin"]
+[run.train]
+learning_rate = 2e-3
+
+[[run]]
+name = "attn-r8-lr4e-3"
+[run.model]
+targets = ["q_lin", "k_lin", "v_lin", "out_lin"]
+[run.train]
+learning_rate = 4e-3
+
+[[run]]
+name = "ffn-r8-lr5e-4"
+[run.model]
+targets = ["lin1", "lin2"]
+[run.train]
+learning_rate = 5e-4
+
+[[run]]
+name = "ffn-r8-lr1e-3"
+[run.model]
+targets = ["lin1", "lin2"]
+[run.train]
+learning_rate = 1e-3
+
+[[run]]
+name = "ffn-r8-lr2e-3"
+[run.model]
+targets = ["lin1", "lin2"]
+[run.train]
+learning_rate = 2e-3
+
+[[run]]
+name = "ffn-r8-lr4e-3"
+[run.model]
+targets = ["lin1", "lin2"]
+[run.train]
+learning_rate = 4e-3
+
+[[run]]
+name = "all-r8-lr5e-4"
+[run.model]
+targets = ["q_lin", "k_lin", "v_lin", "out_lin", "lin1", "lin2"]
+[run.train]
+learning_rate = 5e-4
+
+[[run]]
+name = "all-r8-lr1e-3"
+[run.model]
+targets = ["q_lin", "k_lin", "v_lin", "out_lin", "lin1", "lin2"]
+[run.train]
+learning_rate = 1e-3
+
+[[run]]
+name = "all-r8-lr2e-3"
+[run.model]
+targets = ["q_lin", "k_lin", "v_lin", "out_lin", "lin1", "lin2"]
+[run.train]
+learning_rate = 2e-3
+
+[[run]]
+name = "all-r8-lr4e-3"
+[run.model]
+targets = ["q_lin", "k_lin", "v_lin", "out_lin", "lin1", "lin2"]
+[run.train]
+learning_rate = 4e-3
+
+# Rank 1 collapsed at every rate above, so its grid was extended downwards.
+
+[[run]]
+name = "qv-r1-lr3e-5"
+[run.model]
+rank = 1
+[run.train]
+learning_rate = 3e-5
+
+[[run]]
+name = "qv-r1-lr6e-5"
+[run.model]
+rank = 1
+[run.train]
+learning_rate = 6e-5
+
+[[run]]
+name = "qv-r1-lr1.25e-4"
+[run.model]
+rank = 1
+[run.train]
+learning_rate = 1.25e-4
+
+[[run]]
+name = "qv-r1-lr2.5e-4"
+[run.model]
+rank = 1
+[run.train]
+learning_rate = 2.5e-4
