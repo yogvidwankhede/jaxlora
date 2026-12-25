@@ -1,23 +1,17 @@
 # jaxlora
 
+LoRA fine-tuning of DistilBERT written from scratch in JAX, checked against PyTorch, with an ablation on SST-2
+that can be rerun with one command.
+
 [![ci](https://github.com/yogvidwankhede/jaxlora/actions/workflows/ci.yml/badge.svg)](https://github.com/yogvidwankhede/jaxlora/actions/workflows/ci.yml)
+· [Technical report](docs/report.md) · [Research guide](docs/RESEARCH.md)
 
-LoRA fine-tuning of DistilBERT in JAX. The encoder is written from scratch, adapters can go on any of its
-linear layers, training resumes bit for bit after a kill, and the results are checked against PyTorch.
-[Technical report](docs/report.md).
+## Results
+On all 67,349 SST-2 training rows (one epoch, 3 seeds, scored on the 872 validation sentences), LoRA gets within
+0.8 to 2.9 points of full fine-tuning while training at most 1.8% as many parameters. Training the classification
+head alone is 7.1 points behind.
 
-## Findings
-- **Matches PyTorch.** Identical predictions on 872 sentences in 5 of 5 seeds (2,000 training examples), and on
-  all 67,349 rows for full fine-tuning and for LoRA at a 5e-4 learning rate. LoRA at 2e-3 differed on 42
-  sentences, but JAX started one part in a million away differs from itself on 41: that run is sensitive to
-  rounding ([details](docs/report.md#41-agreement-with-pytorch)).
-- **LoRA recovers most, not all, of full fine-tuning.** Head only 83.5%, LoRA 87.7% to 89.7%, full 90.6%.
-- **Rank and target modules change little.** Ranks 1 and 4 trail rank 8 by about a point; no clear order among
-  ranks 8 to 64 or among target sets.
-- **The learning rate has a cliff that moves with rank.** At a shared rate, rank 1 predicts one class.
-
-## Results on SST-2
-All 67,349 training rows, one epoch, 872 validation sentences, three seeds. The other runs and settings are in the [report](docs/report.md).
+![Accuracy of each method minus full fine-tuning, with 95% intervals](docs/ablation.svg)
 
 <!-- results:begin -->
 | run | trainable parameters | seeds | accuracy, mean | min to max | minus `full`, points (95% CI) |
@@ -35,10 +29,27 @@ All 67,349 training rows, one epoch, 872 validation sentences, three seeds. The 
 | always the majority class | 0 | - | 0.5092 | - | - |
 <!-- results:end -->
 
+Intervals are paired bootstrap intervals over the validation sentences. They do not cover seed or learning-rate
+choice and are not corrected for multiple comparisons.
+
+## Negative results
+- **LoRA did not match full fine-tuning.** Seven of the eight configurations are clearly behind. For rank 64 the
+  interval includes zero, so the difference is unresolved, not absent.
+- **Rank and target modules changed little.** Ranks 1 and 4 trail rank 8 by about a point. Among ranks 8 to 64
+  and among target sets there is no clear order, and the order of the ranks depends on the learning rate.
+- **The learning rate has a cliff that moves with rank.** At a shared rate, rank 1 predicts a single class. Each
+  configuration was therefore tuned on a dev split ([report 4.4](docs/report.md#44-learning-rate-is-part-of-the-parameterisation)).
+- **One PyTorch comparison disagrees.** LoRA on the full data at a 2e-3 rate differed on 42 of 872 sentences.
+  JAX started one part in a million away differs from itself on 41, so that run is sensitive to rounding. The
+  other comparisons made identical predictions: 5 seeds on 2,000 examples, and full fine-tuning and LoRA at 5e-4
+  on the full data ([report 4.1](docs/report.md#41-agreement-with-pytorch)).
+- **JAX is not always faster** (next section).
+
 ## Speed
-Training-step throughput on an Apple M4 Max CPU, from `results/bench.json`
-([method and caveats](docs/report.md#6-performance)). JAX is faster for LoRA at batch 32, and slower for LoRA
-at batch 128 and for full fine-tuning.
+Training-step time on an Apple M4 Max CPU. JAX is faster for LoRA at batch 32, level at batch 8, and slower for
+LoRA at batch 128 and for full fine-tuning. A desktop machine, not an isolated benchmark host, and the ordering
+does not carry over: a short check on a GitHub runner had JAX slower in every row
+([method and caveats](docs/report.md#6-performance)).
 
 <!-- bench:begin -->
 | method | batch x length | JAX compile, s | JAX step, ms | PyTorch step, ms | JAX train, ex/s | PyTorch train, ex/s | JAX inference, ex/s |
@@ -52,45 +63,76 @@ at batch 128 and for full fine-tuning.
 | head | 32 x 64 | 0.12 | 69.97 | 67.82 | 457 | 472 | 458 |
 <!-- bench:end -->
 
+## How it fits together
+```mermaid
+flowchart LR
+    cfg["configs/*.toml"] --> run["runner.fit"]
+    hf["DistilBERT weights<br/>SST-2"] --> run
+    run --- m["model.py<br/>encoder + adapters"]
+    run --- t["train.py<br/>optimiser, step"]
+    run --- c["checkpoint.py<br/>atomic resume"]
+    run --> res["results/*.json<br/>predictions per run"]
+    res --> rep["report.py"]
+    rep --> docs["tables and figure"]
+    ref["torch_ref.py<br/>PyTorch reference"] -. parity .- run
+    sh["sharding.py<br/>jax.sharding"] -. same step .- t
+```
+
 ## Quick start
+Python 3.12 for the pinned versions (3.11 also works without them).
 
-    pip install -e ".[dev]"
-    jaxlora parity configs/parity.toml --out results/parity.json     # JAX against PyTorch, 2,000 examples
-    jaxlora parity configs/parity_full.toml --out results/parity_full.json --control
-    jaxlora sweep configs/ablation.toml --out results/runs           # the table above; skips finished runs
-    jaxlora bench configs/bench.toml --out results/bench.json        # compile time and step time
-    jaxlora report results --into README.md docs/report.md
+```bash
+git clone https://github.com/yogvidwankhede/jaxlora && cd jaxlora
+python3.12 -m venv .venv && . .venv/bin/activate
+pip install -c requirements-lock.txt -e ".[dev]"
+python -m unittest discover -s tests -t .     # no downloads
+jaxlora compare full head                     # from the committed predictions
+```
 
-A run is a TOML file; unknown or mistyped keys are errors.
+To rerun the experiments (downloads DistilBERT and SST-2 the first time):
 
-    name = "my-run"
-    seed = 0
-    [model]
-    method = "lora"              # "lora", "full" or "head"
-    rank = 8
-    targets = ["q_lin", "v_lin"] # also k_lin, out_lin, lin1, lin2
-    [train]
-    learning_rate = 1e-3
-    checkpoint_every = 250
+```bash
+./reproduce.sh --smoke     # whole pipeline on 320 rows; 20 minutes on a GitHub runner
+./reproduce.sh             # about 3 hours of compute on an M4 Max, into reproduced/
+```
+
+A run is a TOML file. Unknown or mistyped keys are errors.
+
+```toml
+name = "my-run"
+seed = 0
+[model]
+method = "lora"              # "lora", "full", "head" or "bitfit"
+rank = 8
+targets = ["q_lin", "v_lin"] # also k_lin, out_lin, lin1, lin2
+scaling = "lora"             # or "rslora"
+[train]
+learning_rate = 1e-3
+checkpoint_every = 250
+```
+
+Save it as `my-run.toml`, then `jaxlora sweep my-run.toml --out results/mine`.
 
 ## Layout
 | path | what it is |
 |---|---|
-| `jaxlora/model.py` | encoder, adapters, trainable trees |
+| `jaxlora/model.py` | encoder, adapters, the method registry |
 | `jaxlora/train.py` | optimiser, schedule, step |
-| `jaxlora/checkpoint.py` | atomic, validated checkpoints |
+| `jaxlora/checkpoint.py` | atomic, validated checkpoints; resume is bit-identical after a kill |
 | `jaxlora/sharding.py` | data and tensor parallelism with `jax.sharding` |
 | `jaxlora/torch_ref.py` | the PyTorch reference |
-| `configs/`, `results/` | every experiment and its committed output |
+| `jaxlora/report.py` | every table and the figure, generated from `results/` |
+| `configs/`, `results/` | every experiment run and its raw output |
+| `configs/next/` | experiments proposed in the research guide, not yet run |
 
 ## Tests
-    python -m unittest discover -s tests -t .
-    ruff check . && mypy
+`ruff check . && mypy && python -m unittest discover -s tests -t .`
 
-The tests use a tiny random DistilBERT and download nothing. They cover parity with PyTorch for every method and
-target set, resume after `SIGKILL`, and sharded against single-device training on 8 **simulated** devices.
+The tests use a tiny random DistilBERT. They cover parity with PyTorch for every target set and method, resume
+after `SIGKILL`, sharded against single-device training on 8 **simulated** devices, and that the tables, figure
+and committed rates match the result files.
 
 ## Limits
-One dataset, one small encoder, 872 evaluation sentences, three seeds, one epoch, no dropout, CPU only.
-Sharding is checked for correctness on simulated devices; no multi-device speed is claimed. Nothing here is a new
-method. See the [report](docs/report.md#7-limits).
+One dataset, one small encoder, 872 evaluation sentences, three seeds, one epoch, no dropout, CPU only. Learning
+rates were chosen with one seed on a dev split that shares phrases with the training rows. Sharding is checked
+for correctness on simulated devices; no multi-device speed is claimed. Nothing here is a new method.

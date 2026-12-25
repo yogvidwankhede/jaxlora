@@ -15,6 +15,7 @@ import numpy.typing as npt
 
 from . import checkpoint, data, model, train
 from .config import Config
+from .data_tasks import TASKS
 
 
 def load_encoder(config: Config) -> model.Params:
@@ -40,7 +41,8 @@ def fit(config: Config, params: model.Params, train_split: data.Split, eval_spli
     """Train from `config`, resuming from `checkpoint_path` if it exists."""
     order = data.train_order(train_split, config)
     m = config.model
-    trainable = initial or model.init_trainable(params, m.method, m.rank, m.targets, config.seed)
+    trainable = initial or model.init_trainable(params, m.method, m.rank, m.targets, config.seed,
+                                                TASKS[config.data.task].num_labels)
     optimizer = train.make_optimizer(config, len(order))
     opt_state = optimizer.init(trainable)
     done, losses = 0, []
@@ -89,6 +91,7 @@ def record(config: Config, result: Result, eval_split: data.Split, train_example
         "resumed_from": result.resumed_from,
         "first_loss": result.losses[0],
         "final_loss_mean_100": float(np.mean(result.losses[-100:])),
+        "losses": [round(x, 5) for x in result.losses],
         "seconds_not_a_benchmark": round(result.seconds, 1),
         "jax": jax.__version__,
         "machine": f"{platform.system()} {platform.machine()}, {jax.default_backend()}",

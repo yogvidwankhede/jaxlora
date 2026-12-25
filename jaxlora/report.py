@@ -60,8 +60,8 @@ def table(runs: dict[str, list[dict[str, Any]]], reference: str) -> str:
             delta = f"{100 * d:+.1f} ({100 * low:+.1f} to {100 * high:+.1f})"
         lines.append(f"| `{name}` | {runs[name][0]['trainable_parameters']:,} | {len(acc)} | {np.mean(acc):.4f} | "
                      f"{min(acc):.4f} to {max(acc):.4f} | {delta} |")
-    majority = runs[reference][0]["labels"]
-    share = max(majority.count("0"), majority.count("1")) / len(majority)
+    labels = runs[reference][0]["labels"]
+    share = max(collections.Counter(labels).values()) / len(labels)
     lines.append(f"| always the majority class | 0 | - | {share:.4f} | - | - |")
     return "\n".join(lines) + "\n"
 
@@ -75,6 +75,65 @@ def best_rates(runs: dict[str, list[dict[str, Any]]]) -> dict[str, float]:
         if key not in best or score > best[key][0]:
             best[key] = (score, entries[0]["config"]["train"]["learning_rate"])
     return {k: rate for k, (_, rate) in best.items()}
+
+
+def compare(directory: str, a: str, b: str, other: str | None = None) -> str:
+    """Paired difference between two runs, by name, from their saved predictions. `b` may live in `other`."""
+    found = []
+    for name, where in ((a, directory), (b, other or directory)):
+        runs = load_runs(where)
+        if name not in runs:
+            raise SystemExit(f"no run named {name} in {where}; found: {', '.join(sorted(runs))}")
+        found.append(runs[name])
+    first, second = found
+    d, low, high = paired_interval(first, second)
+    return (f"{a} minus {b}: {100 * d:+.1f} points, 95% CI {100 * low:+.1f} to {100 * high:+.1f} "
+            f"({len(first)} and {len(second)} seeds, {len(first[0]['labels'])} examples)")
+
+
+def figure(runs: dict[str, list[dict[str, Any]]], reference: str) -> str:
+    """SVG: each run's accuracy minus `reference`, with its paired 95% interval."""
+    rows = sorted(((paired_interval(runs[n], runs[reference]), n) for n in runs if n != reference), reverse=True)
+    left, width, height, step = 150, 480, 28 * len(rows) + 78, 28
+    low = 2 * int(min(r[0][1] for r in rows) * 50 - 1)  # in points, rounded out to an even number
+    high = 2
+
+    def x(points: float) -> float:
+        return round(left + width * (points - low) / (high - low), 1)
+
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{left + width + 30}" height="{height}" '
+           'font-family="sans-serif" font-size="12" fill="#1f2328">',
+           '<rect width="100%" height="100%" fill="#ffffff"/>',
+           '<text x="12" y="20" font-weight="bold">SST-2 accuracy minus full fine-tuning, percentage points '
+           '(95% paired bootstrap interval, 3 seeds)</text>']
+    bottom = 36 + step * len(rows)
+    for tick in range(low, high + 1, 2):
+        colour = "#57606a" if tick == 0 else "#d0d7de"
+        out.append(f'<line x1="{x(tick)}" y1="36" x2="{x(tick)}" y2="{bottom}" stroke="{colour}"/>')
+        out.append(f'<text x="{x(tick)}" y="{bottom + 18}" text-anchor="middle">{tick}</text>')
+    for i, ((d, lo, hi), name) in enumerate(rows):
+        y = 36 + step * i + step // 2
+        colour = "#8250df" if name == "head" else "#0969da"
+        out.append(f'<text x="{left - 10}" y="{y + 4}" text-anchor="end">{name}</text>')
+        out.append(f'<line x1="{x(100 * lo)}" y1="{y}" x2="{x(100 * hi)}" y2="{y}" stroke="{colour}" '
+                   'stroke-width="2"/>')
+        out.append(f'<circle cx="{x(100 * d)}" cy="{y}" r="4" fill="{colour}"/>')
+    out.append(f'<text x="{left + width / 2}" y="{height - 6}" text-anchor="middle">points</text>')
+    return "\n".join([*out, "</svg>"]) + "\n"
+
+
+def against(committed: str, reproduced: str) -> str:
+    """Each reproduced run next to the committed run of the same name and seed."""
+    before = {(n, e["seed"]): e for n, entries in load_runs(committed).items() for e in entries}
+    lines = ["| run | seed | committed | reproduced | predictions that differ |", "|---|---:|---:|---:|---:|"]
+    for name, entries in load_runs(reproduced).items():
+        for e in entries:
+            old = before.get((name, e["seed"]))
+            if old is None:
+                continue
+            differ = sum(a != b for a, b in zip(old["predictions"], e["predictions"], strict=True))
+            lines.append(f"| `{name}` | {e['seed']} | {old['accuracy']:.4f} | {e['accuracy']:.4f} | {differ} |")
+    return "\n".join(lines) + "\n"
 
 
 def stability_table(runs: dict[str, list[dict[str, Any]]], reruns: dict[str, list[dict[str, Any]]]) -> str:
@@ -121,7 +180,7 @@ def blocks(results: str) -> dict[str, str]:
     runs = load_runs(os.path.join(results, "runs"))
     out = {"results": table(runs, "full")}
     reruns = load_runs(os.path.join(results, "stability"))
-    if reruns:
+    if reruns and all(name.removesuffix("-half-rate") in runs for name in reruns):
         out["stability"] = stability_table(runs, reruns)
     parity = [row for name in ("parity.json", "parity_full.json")
               if os.path.exists(path := os.path.join(results, name)) for row in _read(path)]

@@ -7,9 +7,12 @@ import json
 import tomllib
 from typing import Any, TypeVar
 
-from .model import ALL_TARGETS
+from .data_tasks import TASKS
+from .model import ALL_TARGETS, METHODS
 
-METHODS = ("lora", "full", "head")
+SCALINGS = {"lora": lambda alpha, rank: alpha / rank, "rslora": lambda alpha, rank: alpha / rank ** 0.5}
+# Fields added after results were committed. At these defaults they are left out of the fingerprint.
+ADDED_LATER = {("model", "scaling"): "lora", ("data", "task"): "sst2"}
 
 
 @dataclasses.dataclass(frozen=True)
@@ -20,14 +23,16 @@ class ModelConfig:
     rank: int = 8
     alpha: float = 16.0
     targets: tuple[str, ...] = ("q_lin", "v_lin")
+    scaling: str = "lora"  # alpha / rank, or "rslora": alpha / sqrt(rank) (Kalajdzievski, 2023)
 
     @property
     def scale(self) -> float:
-        return self.alpha / self.rank
+        return SCALINGS[self.scaling](self.alpha, self.rank)
 
 
 @dataclasses.dataclass(frozen=True)
 class DataConfig:
+    task: str = "sst2"  # a key of data_tasks.TASKS
     train_size: int = 0  # 0 means every training row
     max_length: int = 64
     eval_split: str = "validation"  # or "dev": the held-out tail of the training split
@@ -61,6 +66,9 @@ class Config:
         """Identifies everything that changes a run's trajectory."""
         values = dataclasses.asdict(self)
         del values["name"], values["train"]["checkpoint_every"]
+        for (section, key), default in ADDED_LATER.items():
+            if values[section][key] == default:
+                del values[section][key]
         return hashlib.sha256(json.dumps(values, sort_keys=True).encode()).hexdigest()[:16]
 
 
@@ -98,7 +106,11 @@ def from_dict(raw: dict[str, Any]) -> Config:
     )
     m, d = config.model, config.data
     if m.method not in METHODS:
-        raise ValueError(f"method must be one of {METHODS}")
+        raise ValueError(f"method must be one of {sorted(METHODS)}")
+    if m.scaling not in SCALINGS:
+        raise ValueError(f"scaling must be one of {sorted(SCALINGS)}")
+    if d.task not in TASKS:
+        raise ValueError(f"task must be one of {sorted(TASKS)}")
     if m.rank < 1:
         raise ValueError("rank must be positive")
     if not m.targets or set(m.targets) - set(ALL_TARGETS):

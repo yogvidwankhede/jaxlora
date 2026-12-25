@@ -36,8 +36,9 @@ def train_and_predict(
 
     if "encoder" in init:
         saved = {k: v.clone() for k, v in model.state_dict().items()}
-        model.requires_grad_(True)
-        tensors.extend(model.parameters())
+        named = dict(model.named_parameters())
+        for weight in init["encoder"]:  # every weight for full fine-tuning, a subset for e.g. BitFit
+            tensors.append(named[weight].requires_grad_(True))
     for key, adapter in init.get("lora", {}).items():
         layer, name = key.split(".")
         block = model.transformer.layer[int(layer)]

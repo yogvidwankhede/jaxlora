@@ -1,0 +1,27 @@
+# Question: how does training only the biases (BitFit) compare with adapters? Dev-split grid first.
+[base.data]
+train_size = 16000
+eval_split = "dev"
+
+[base.model]
+method = "bitfit"
+
+[[run]]
+name = "bitfit-lr5e-4"
+[run.train]
+learning_rate = 5e-4
+
+[[run]]
+name = "bitfit-lr2e-3"
+[run.train]
+learning_rate = 2e-3
+
+[[run]]
+name = "bitfit-lr5e-3"
+[run.train]
+learning_rate = 5e-3
+
+[[run]]
+name = "bitfit-lr2e-2"
+[run.train]
+learning_rate = 2e-2
