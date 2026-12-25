@@ -169,6 +169,9 @@ average was 2.6 when the run began; this is a desktop machine, not an isolated b
 - Head-only training costs about the same as inference, since no gradient passes through the encoder. PyTorch is
   3% faster there.
 - PyTorch inference was not timed.
+- **The ordering does not carry across machines.** In a [3-step check on a GitHub runner](https://github.com/yogvidwankhede/jaxlora/actions/runs/51776200204), a much slower
+  Linux CPU, JAX was slower than PyTorch in every row. That check is far too short to be a benchmark, but it is
+  reason not to read the numbers above as a statement about the frameworks.
 
 ## 7. Limits
 - One dataset and one small encoder. Nothing here shows that these orderings hold elsewhere.

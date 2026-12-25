@@ -4,7 +4,7 @@ How to reproduce what is here, where to extend it, and the questions it leaves o
 
 ## Reproduce
 
-    ./reproduce.sh --smoke     # minutes: two runs per config file on 320 rows, checks that everything runs
+    ./reproduce.sh --smoke     # two runs per config file on 320 rows, checks that everything runs (20 min on CI)
     ./reproduce.sh             # everything, into reproduced/
 
 The script makes `.venv-repro` with the versions in `requirements-lock.txt` (Python 3.12; set `PYTHON=` if the
@@ -40,7 +40,7 @@ made from now on also keep the loss at every step; the committed ones predate th
     jaxlora report results --into README.md docs/report.md --figure docs/ablation.svg
 
 A sweep refuses to reuse a result whose configuration has changed. Add `--seed 0` to run one seed, and
-`--lock some-directory` to take turns with other jobs on the machine.
+`--lock some-directory` to take turns with other jobs on the machine; a killed job can leave that directory behind.
 
 ## Extension points
 

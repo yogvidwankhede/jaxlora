@@ -47,8 +47,9 @@ choice and are not corrected for multiple comparisons.
 
 ## Speed
 Training-step time on an Apple M4 Max CPU. JAX is faster for LoRA at batch 32, level at batch 8, and slower for
-LoRA at batch 128 and for full fine-tuning. A desktop machine, not an isolated benchmark host
-([method](docs/report.md#6-performance)).
+LoRA at batch 128 and for full fine-tuning. A desktop machine, not an isolated benchmark host, and the ordering
+does not carry over: a short check on a GitHub runner had JAX slower in every row
+([method and caveats](docs/report.md#6-performance)).
 
 <!-- bench:begin -->
 | method | batch x length | JAX compile, s | JAX step, ms | PyTorch step, ms | JAX train, ex/s | PyTorch train, ex/s | JAX inference, ex/s |
@@ -91,8 +92,8 @@ jaxlora compare full head                     # from the committed predictions
 To rerun the experiments (downloads DistilBERT and SST-2 the first time):
 
 ```bash
-./reproduce.sh --smoke     # minutes, checks the whole pipeline on 320 rows
-./reproduce.sh             # hours, into reproduced/, compared with the committed runs
+./reproduce.sh --smoke     # whole pipeline on 320 rows; 20 minutes on a GitHub runner
+./reproduce.sh             # about 3 hours of compute on an M4 Max, into reproduced/
 ```
 
 A run is a TOML file. Unknown or mistyped keys are errors.
