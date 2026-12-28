@@ -1,12 +1,15 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "jaxlora"
-version = "0.2.0"
+version = "0.1.0"
 description = "LoRA fine-tuning of DistilBERT in JAX, checked against PyTorch"
 readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Yogvid Wankhede" }]
 requires-python = ">=3.11"
 dependencies = ["jax>=0.4.30", "optax", "numpy", "torch", "transformers", "datasets"]
 
