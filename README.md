@@ -136,3 +136,16 @@ and committed rates match the result files.
 One dataset, one small encoder, 872 evaluation sentences, three seeds, one epoch, no dropout, CPU only. Learning
 rates were chosen with one seed on a dev split that shares phrases with the training rows. Sharding is checked
 for correctness on simulated devices; no multi-device speed is claimed. Nothing here is a new method.
+
+## Licence and data
+The code and documents here are under the [Apache License 2.0](LICENSE). [CITATION.cff](CITATION.cff) says how to
+cite them. The licence does not cover the model or the data, neither of which is included in this repository:
+
+- **Model:** [`distilbert-base-uncased`](https://huggingface.co/distilbert/distilbert-base-uncased) is downloaded
+  from Hugging Face, which lists it as Apache-2.0.
+- **Data:** SST-2 is downloaded through [`nyu-mll/glue`](https://huggingface.co/datasets/nyu-mll/glue). The GLUE
+  card refers users to the original licence of each dataset, and the
+  [`stanfordnlp/sst2`](https://huggingface.co/datasets/stanfordnlp/sst2) card lists SST-2's licence as unknown. Its
+  sentences come from movie reviews on Rotten Tomatoes. Check the terms for your own use.
+- **In the result files:** run records under `results/` hold the gold label and the predicted label of each
+  evaluation example as digits, and no sentence text.
