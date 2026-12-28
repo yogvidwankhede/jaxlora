@@ -1,0 +1,56 @@
+# Learning rates for data_efficiency.toml at 16,000 rows and its 4 epochs, chosen on the dev split.
+# configs/lr.toml has rates for this size too, but chosen at one epoch.
+[base.data]
+eval_split = "dev"
+train_size = 16000
+
+[base.train]
+epochs = 4
+
+[[run]]
+name = "lora-16000-lr5e-4"
+[run.train]
+learning_rate = 5e-4
+
+[[run]]
+name = "lora-16000-lr1e-3"
+[run.train]
+learning_rate = 1e-3
+
+[[run]]
+name = "lora-16000-lr2e-3"
+[run.train]
+learning_rate = 2e-3
+
+[[run]]
+name = "lora-16000-lr4e-3"
+[run.train]
+learning_rate = 4e-3
+
+[[run]]
+name = "full-16000-lr2e-5"
+[run.model]
+method = "full"
+[run.train]
+learning_rate = 2e-5
+
+[[run]]
+name = "full-16000-lr5e-5"
+[run.model]
+method = "full"
+[run.train]
+learning_rate = 5e-5
+
+[[run]]
+name = "full-16000-lr1e-4"
+[run.model]
+method = "full"
+[run.train]
+learning_rate = 1e-4
+
+[[run]]
+name = "full-16000-lr2e-4"
+[run.model]
+method = "full"
+[run.train]
+learning_rate = 2e-4

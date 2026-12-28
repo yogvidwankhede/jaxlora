@@ -32,6 +32,22 @@ head alone is 7.1 points behind.
 Intervals are paired bootstrap intervals over the validation sentences. They do not cover seed or learning-rate
 choice and are not corrected for multiple comparisons.
 
+## With less data
+On 1,000 training rows LoRA scored above full fine-tuning; on 4,000 and 16,000 it scored below. Every run takes
+about 2,000 steps, with the rate chosen on a dev split for each method and size. The 1,000-row lead is small
+against its interval, and nothing here uses dropout or early stopping ([report 4.7](docs/report.md#47-less-data)).
+
+<!-- efficiency:begin -->
+| training rows | epochs | LoRA rate | LoRA accuracy, mean (min to max) | full rate | full accuracy, mean (min to max) | LoRA minus full, points (95% CI) |
+|---:|---:|---:|---|---:|---|---|
+| 1,000 | 64 | 0.00025 | 0.8448 (0.8394 to 0.8509) | 2e-05 | 0.8295 (0.8165 to 0.8417) | +1.5 (+0.2 to +2.9) |
+| 4,000 | 16 | 0.001 | 0.8551 (0.8544 to 0.8555) | 5e-05 | 0.8727 (0.8693 to 0.8761) | -1.8 (-3.0 to -0.5) |
+| 16,000 | 4 | 0.001 | 0.8723 (0.8589 to 0.8830) | 5e-05 | 0.8872 (0.8842 to 0.8888) | -1.5 (-2.7 to -0.3) |
+<!-- efficiency:end -->
+
+Also tried: training only the biases (BitFit) came within 0.3 points of rank-8 LoRA, unresolved, with about a
+third as many trainable parameters ([report 4.5](docs/report.md#45-bitfit)).
+
 ## Negative results
 - **LoRA did not match full fine-tuning.** Seven of the eight configurations are clearly behind. For rank 64 the
   interval includes zero, so the difference is unresolved, not absent.
@@ -39,6 +55,10 @@ choice and are not corrected for multiple comparisons.
   and among target sets there is no clear order, and the order of the ranks depends on the learning rate.
 - **The learning rate has a cliff that moves with rank.** At a shared rate, rank 1 predicts a single class. Each
   configuration was therefore tuned on a dev split ([report 4.4](docs/report.md#44-learning-rate-is-part-of-the-parameterisation)).
+- **rsLoRA did not remove the per-rank learning rate.** Its best rate still moved fourfold across ranks 4 to 64,
+  and at rank 64 it was 1.6 points behind plain LoRA ([report 4.6](docs/report.md#46-rslora-did-not-remove-the-per-rank-learning-rate)).
+- **The dev split's rate is not clearly the best one.** Over 8 seeds, half the chosen rate averaged 0.4 points
+  higher for rank-8 LoRA, with an interval that includes zero ([report 4.8](docs/report.md#48-how-unstable-is-the-chosen-rate)).
 - **One PyTorch comparison disagrees.** LoRA on the full data at a 2e-3 rate differed on 42 of 872 sentences.
   JAX started one part in a million away differs from itself on 41, so that run is sensitive to rounding. The
   other comparisons made identical predictions: 5 seeds on 2,000 examples, and full fine-tuning and LoRA at 5e-4
@@ -92,8 +112,9 @@ jaxlora compare full head                     # from the committed predictions
 To rerun the experiments (downloads DistilBERT and SST-2 the first time):
 
 ```bash
-./reproduce.sh --smoke     # whole pipeline on 320 rows; 20 minutes on a GitHub runner
+./reproduce.sh --smoke     # whole pipeline on 320 rows; 12 to 22 minutes on a GitHub runner
 ./reproduce.sh             # about 3 hours of compute on an M4 Max, into reproduced/
+./reproduce.sh followup    # the follow-up runs, about 2 more hours
 ```
 
 A run is a TOML file. Unknown or mistyped keys are errors.
@@ -123,7 +144,7 @@ Save it as `my-run.toml`, then `jaxlora sweep my-run.toml --out results/mine`.
 | `jaxlora/torch_ref.py` | the PyTorch reference |
 | `jaxlora/report.py` | every table and the figure, generated from `results/` |
 | `configs/`, `results/` | every experiment run and its raw output |
-| `configs/next/` | experiments proposed in the research guide, not yet run |
+| `configs/followup/`, `results/followup/` | experiments run after the ablation, with their rate grids |
 
 ## Tests
 `ruff check . && mypy && python -m unittest discover -s tests -t .`
@@ -133,7 +154,8 @@ after `SIGKILL`, sharded against single-device training on 8 **simulated** devic
 and committed rates match the result files.
 
 ## Limits
-One dataset, one small encoder, 872 evaluation sentences, three seeds, one epoch, no dropout, CPU only. Learning
+One dataset, one small encoder, 872 evaluation sentences, mostly three seeds, one epoch in the main ablation, no
+dropout, CPU only. Learning
 rates were chosen with one seed on a dev split that shares phrases with the training rows. Sharding is checked
 for correctness on simulated devices; no multi-device speed is claimed. Nothing here is a new method.
 

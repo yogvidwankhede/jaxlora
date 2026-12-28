@@ -1,0 +1,36 @@
+# rsLoRA on all of SST-2, at the dev-split rates from configs/followup/rslora.toml.
+seeds = [0, 1, 2]
+
+[base.model]
+scaling = "rslora"
+
+[base.train]
+checkpoint_every = 250
+
+[[run]]
+name = "rslora-qv-r4"
+[run.model]
+rank = 4
+[run.train]
+learning_rate = 2.5e-4
+
+[[run]]
+name = "rslora-qv-r8"
+[run.model]
+rank = 8
+[run.train]
+learning_rate = 5e-4
+
+[[run]]
+name = "rslora-qv-r16"
+[run.model]
+rank = 16
+[run.train]
+learning_rate = 1e-3
+
+[[run]]
+name = "rslora-qv-r64"
+[run.model]
+rank = 64
+[run.train]
+learning_rate = 1e-3

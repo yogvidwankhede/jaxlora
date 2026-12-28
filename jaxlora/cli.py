@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse
 
 from . import config as config_module
-from .reproduce import STAGES, reproduce
+from .reproduce import DEFAULT_STAGES, STAGES, reproduce
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -21,7 +21,7 @@ def main(argv: list[str] | None = None) -> None:
         if name == "sweep":
             p.add_argument("--seed", type=int, help="only the runs with this seed")
     p = commands.add_parser("reproduce", help="rerun the committed experiments and compare")
-    p.add_argument("stages", nargs="*", help=f"any of {', '.join(STAGES)}; default: all")
+    p.add_argument("stages", nargs="*", help=f"any of {', '.join(STAGES)}; default: all but followup")
     p.add_argument("--out", help="default: reproduced, or reproduced-smoke")
     p.add_argument("--smoke", action="store_true", help="minutes, not hours: two tiny runs per config file")
     p.add_argument("--lock", help="directory used as a mkdir lock while computing")
@@ -43,7 +43,7 @@ def main(argv: list[str] | None = None) -> None:
         if unknown:
             parser.error(f"unknown stage: {', '.join(sorted(unknown))}")
         out = args.out or ("reproduced-smoke" if args.smoke else "reproduced")
-        reproduce(args.stages or list(STAGES), out, args.smoke, args.lock)
+        reproduce(args.stages or list(DEFAULT_STAGES), out, args.smoke, args.lock)
         return
     if args.command == "compare":
         from .report import compare

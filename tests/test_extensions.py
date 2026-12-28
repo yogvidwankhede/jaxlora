@@ -88,10 +88,10 @@ class FigureTests(unittest.TestCase):
         with open("docs/ablation.svg") as f:
             self.assertEqual(f.read(), svg)
 
-class NextExperimentTests(unittest.TestCase):
-    def test_every_kind_of_proposed_run_trains_checkpoints_and_resumes(self):
+class FollowupExperimentTests(unittest.TestCase):
+    def test_every_kind_of_followup_run_trains_checkpoints_and_resumes(self):
         kinds = {}
-        for path in glob.glob("configs/next/*.toml"):
+        for path in glob.glob("configs/followup/*.toml"):
             for c in config.load(path):
                 kinds[c.model.method, c.model.scaling, c.model.rank] = c
         self.assertIn("bitfit", {k[0] for k in kinds})

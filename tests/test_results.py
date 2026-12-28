@@ -14,9 +14,21 @@ class CommittedResultsTests(unittest.TestCase):
             with self.subTest(run=run.name):
                 self.assertEqual(run.train.learning_rate, chosen[run.name])
 
+    def test_followup_runs_use_the_learning_rates_chosen_on_the_dev_split(self):
+        for grid, final in (("bitfit", "bitfit_final"), ("rslora", "rslora_final"), ("data_lr", "data_efficiency")):
+            chosen = report.best_rates(report.load_runs(f"results/followup/{grid}"))
+            for run in config.load(f"configs/followup/{final}.toml"):
+                with self.subTest(run=run.name, seed=run.seed):
+                    key = run.name.replace("rslora-qv-", "rslora-")
+                    self.assertEqual(run.train.learning_rate, chosen[key])
+
     def test_every_run_record_matches_its_configuration(self):
         for directory, path in (("results/lr", "configs/lr*.toml"), ("results/runs", "configs/ablation.toml"),
-                                ("results/stability", "configs/stability.toml")):
+                                ("results/stability", "configs/stability.toml"),
+                                *((f"results/followup/{d}", f"configs/followup/{p}.toml") for d, p in (
+                                    ("bitfit", "bitfit"), ("bitfit_final", "bitfit_final"), ("rslora", "rslora"),
+                                    ("rslora_final", "rslora_final"), ("data_lr", "data_efficiency_lr_*"),
+                                    ("data_efficiency", "data_efficiency"), ("instability", "instability")))):
             expected = {(c.name, c.seed): c.fingerprint() for p in glob.glob(path) for c in config.load(p)}
             found = {(e["name"], e["seed"]): e["fingerprint"]
                      for entries in report.load_runs(directory).values() for e in entries}
