@@ -4,7 +4,7 @@ How to reproduce what is here, where to extend it, and the questions it leaves o
 
 ## Reproduce
 
-    ./reproduce.sh --smoke     # two runs per config file on 320 rows, checks that everything runs (12 to 22 min on CI)
+    ./reproduce.sh --smoke     # two runs per config file on 320 rows, checks that everything runs (10 to 22 min on CI)
     ./reproduce.sh             # everything, into reproduced/
 
 The script makes `.venv-repro` with the versions in `requirements-lock.txt` (Python 3.12; set `PYTHON=` if the
