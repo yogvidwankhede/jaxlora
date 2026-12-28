@@ -13,10 +13,16 @@ class ReproduceTests(unittest.TestCase):
             self.assertEqual(c.data.train_size, reproduce.SMOKE_ROWS)
 
     def test_stages_cover_every_committed_config(self):
-        covered = {path for stage in reproduce.STAGES.values() for path in stage}
+        covered = {path for name in reproduce.DEFAULT_STAGES for path in reproduce.STAGES[name]}
         self.assertEqual(covered, {"configs/lr.toml", "configs/lr_lora.toml", "configs/ablation.toml",
                                    "configs/stability.toml", "configs/parity.toml", "configs/parity_full.toml",
                                    "configs/bench.toml"})
+
+    def test_followup_stage_reruns_the_final_followup_configs_and_is_opt_in(self):
+        self.assertNotIn("followup", reproduce.DEFAULT_STAGES)
+        self.assertEqual(set(reproduce.STAGES), {*reproduce.DEFAULT_STAGES, "followup"})
+        for path in reproduce.STAGES["followup"]:
+            self.assertEqual({c.data.eval_split for c in config.load(path)}, {"validation"})
 
     def test_reproduced_runs_are_set_against_committed_ones(self):
         with open("results/runs/head-seed0.json") as f:

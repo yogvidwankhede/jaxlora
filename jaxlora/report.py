@@ -152,6 +152,87 @@ def stability_table(runs: dict[str, list[dict[str, Any]]], reruns: dict[str, lis
     return "\n".join(lines) + "\n"
 
 
+def _spread(entries: list[dict[str, Any]]) -> str:
+    acc = [e["accuracy"] for e in entries]
+    return f"{np.mean(acc):.4f} ({min(acc):.4f} to {max(acc):.4f})"
+
+
+def _difference(a: list[dict[str, Any]], b: list[dict[str, Any]]) -> str:
+    d, low, high = paired_interval(a, b)
+    return f"{100 * d:+.1f} ({100 * low:+.1f} to {100 * high:+.1f})"
+
+
+def comparison_table(runs: dict[str, list[dict[str, Any]]], pairs: list[tuple[str, str]]) -> str:
+    """One line per pair of run names: the first run's accuracy and its paired difference from the second."""
+    lines = ["| run | trainable parameters | seeds | accuracy, mean (min to max) | compared with "
+             "| difference, points (95% CI) |", "|---|---:|---:|---|---|---|"]
+    for a, b in pairs:
+        lines.append(f"| `{a}` | {runs[a][0]['trainable_parameters']:,} | {len(runs[a])} | {_spread(runs[a])} "
+                     f"| `{b}` | {_difference(runs[a], runs[b])} |")
+    return "\n".join(lines) + "\n"
+
+
+def rank_rate_table(lora: dict[str, float], rslora: dict[str, float]) -> str:
+    """The dev split's best rate at each rank, from `best_rates` of the two grids."""
+    lines = ["| rank | best rate, `alpha / rank` | best rate, `alpha / sqrt(rank)` |", "|---:|---:|---:|"]
+    for rank in (4, 8, 16, 64):
+        plain = lora["lora" if rank == 8 else f"qv-r{rank}"]
+        lines.append(f"| {rank} | {plain:g} | {rslora[f'rslora-r{rank}']:g} |")
+    return "\n".join(lines) + "\n"
+
+
+def efficiency_table(runs: dict[str, list[dict[str, Any]]]) -> str:
+    """Runs named `lora-<rows>` and `full-<rows>`, smallest training set first."""
+    lines = ["| training rows | epochs | LoRA rate | LoRA accuracy, mean (min to max) | full rate "
+             "| full accuracy, mean (min to max) | LoRA minus full, points (95% CI) |",
+             "|---:|---:|---:|---|---:|---|---|"]
+    for rows in sorted(int(n.removeprefix("lora-")) for n in runs if n.startswith("lora-")):
+        lora, full = runs[f"lora-{rows}"], runs[f"full-{rows}"]
+        lines.append(f"| {rows:,} | {lora[0]['config']['train']['epochs']} "
+                     f"| {lora[0]['config']['train']['learning_rate']:g} | {_spread(lora)} "
+                     f"| {full[0]['config']['train']['learning_rate']:g} | {_spread(full)} "
+                     f"| {_difference(lora, full)} |")
+    return "\n".join(lines) + "\n"
+
+
+def seed_spread_table(groups: list[list[dict[str, Any]]]) -> str:
+    """Each group is one configuration's runs over many seeds."""
+    lines = ["| configuration | rate | seeds | accuracy, mean | standard deviation | min | max |",
+             "|---|---:|---:|---:|---:|---:|---:|"]
+    for entries in groups:
+        acc = [e["accuracy"] for e in entries]
+        lines.append(f"| `{entries[0]['name'].removesuffix('-half-rate')}` "
+                     f"| {entries[0]['config']['train']['learning_rate']:g} | {len(acc)} | {np.mean(acc):.4f} "
+                     f"| {np.std(acc, ddof=1):.4f} | {min(acc):.4f} | {max(acc):.4f} |")
+    return "\n".join(lines) + "\n"
+
+
+def followup_blocks(results: str, runs: dict[str, list[dict[str, Any]]]) -> dict[str, str]:
+    """Tables for the experiments under `results/followup`, each only if its runs are there."""
+    def load(name: str) -> dict[str, list[dict[str, Any]]]:
+        return load_runs(os.path.join(results, "followup", name))
+
+    out = {}
+    bitfit, rslora = load("bitfit_final"), load("rslora_final")
+    if bitfit and rslora:
+        pairs = [("bitfit", b) for b in ("full", "lora-qv-r8", "head")]
+        pairs += [(f"rslora-qv-r{r}", f"lora-qv-r{r}") for r in (4, 8, 16, 64)]
+        out["followup"] = comparison_table({**runs, **bitfit, **rslora}, pairs)
+    grid = load("rslora")
+    if grid:
+        out["rank-rates"] = rank_rate_table(best_rates(load_runs(os.path.join(results, "lr"))), best_rates(grid))
+    sizes = load("data_efficiency")
+    if sizes:
+        out["efficiency"] = efficiency_table(sizes)
+    extra = load("instability")
+    if extra:
+        reruns = load_runs(os.path.join(results, "stability"))
+        out["seed-spread"] = seed_spread_table([
+            runs["lora-qv-r8"] + extra["lora-qv-r8"],
+            reruns["lora-qv-r8-half-rate"] + extra["lora-qv-r8-half-rate"]])
+    return out
+
+
 def parity_table(rows: list[dict[str, Any]]) -> str:
     """Two-thousand-example seeds are pooled into one line; full-data runs get one each."""
     lines = ["| comparison | training rows | seeds | JAX accuracy | PyTorch accuracy | predictions that differ "
@@ -188,7 +269,7 @@ def blocks(results: str) -> dict[str, str]:
         out["parity"] = parity_table(parity)
     if os.path.exists(path := os.path.join(results, "bench.json")):
         out["bench"] = bench.table(_read(path))
-    return out
+    return {**out, **followup_blocks(results, runs)}
 
 
 def embed(path: str, generated: dict[str, str]) -> bool:

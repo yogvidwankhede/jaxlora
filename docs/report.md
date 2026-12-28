@@ -20,8 +20,8 @@ A LoRA adapter adds `(alpha / rank) * x A^T B^T` to the output of a chosen linea
 from N(0, (1/rank)^2), `B` zero and `alpha` fixed at 16, so every rank starts exactly at the pretrained model.
 
 Three methods share one code path: `head` trains the classifier only, `lora` trains adapters and classifier,
-`full` trains every weight and the classifier. A fourth method, `bitfit`, passes the parity test but was not run
-on SST-2.
+`full` trains every weight and the classifier. A fourth method, `bitfit`, trains the biases and the classifier
+(section 4.5).
 
 Dropout is off everywhere. That makes the framework comparison exact and is a departure from the usual recipe,
 most relevant to full fine-tuning.
@@ -118,8 +118,8 @@ to 0.57 at 4e-3. Rank 1 predicted the majority class at every rate from 5e-4 to 
 2.5e-4 and below (best 6e-5). The likely reason is that with `alpha` fixed, the update to a layer's output per
 optimiser step is larger at low rank: the scale is 16 at rank 1 and 2 at rank 8. A single shared learning rate
 would have reported rank 1 as useless. Each configuration therefore got its own rate. How the `alpha / rank`
-scale behaves across ranks has been studied by Kalajdzievski, who proposes `alpha / sqrt(rank)`; that option
-exists here (`scaling = "rslora"`) but has not been run.
+scale behaves across ranks has been studied by Kalajdzievski, who proposes `alpha / sqrt(rank)`; section 4.6
+tries it.
 
 Because a full-data run at 2e-3 is sensitive (4.1), ranks 8, 16 and 64 were repeated at 1e-3. This check was
 added after the ablation and does not replace its rows. At the chosen rates rank 64 is highest of the three; at
@@ -132,6 +132,74 @@ half those rates rank 16 is.
 | `lora-qv-r64` | 0.002 | 0.8972 (0.8945 to 0.9025) | 0.001 | 0.8926 (0.8911 to 0.8956) |
 | `lora-qv-r8` | 0.002 | 0.8891 (0.8773 to 0.8956) | 0.001 | 0.8865 (0.8819 to 0.8922) |
 <!-- stability:end -->
+
+### 4.5 BitFit
+Sections 4.5 to 4.8 were run after the ablation, from questions it raised. Their configs are in
+`configs/followup/` and their records in `results/followup/`. Learning rates again come from the dev split with
+one seed, and every best rate has a worse one on both sides. Differences are paired, as in 4.2.
+
+<!-- followup:begin -->
+| run | trainable parameters | seeds | accuracy, mean (min to max) | compared with | difference, points (95% CI) |
+|---|---:|---:|---|---|---|
+| `bitfit` | 52,994 | 3 | 0.8861 (0.8830 to 0.8899) | `full` | -1.9 (-3.4 to -0.5) |
+| `bitfit` | 52,994 | 3 | 0.8861 (0.8830 to 0.8899) | `lora-qv-r8` | -0.3 (-1.6 to +1.0) |
+| `bitfit` | 52,994 | 3 | 0.8861 (0.8830 to 0.8899) | `head` | +5.1 (+3.2 to +7.1) |
+| `rslora-qv-r4` | 75,266 | 3 | 0.8804 (0.8727 to 0.8853) | `lora-qv-r4` | -0.0 (-1.0 to +1.0) |
+| `rslora-qv-r8` | 148,994 | 3 | 0.8895 (0.8853 to 0.8933) | `lora-qv-r8` | +0.0 (-1.0 to +1.0) |
+| `rslora-qv-r16` | 296,450 | 3 | 0.8857 (0.8819 to 0.8911) | `lora-qv-r16` | -0.1 (-1.1 to +1.0) |
+| `rslora-qv-r64` | 1,181,186 | 3 | 0.8815 (0.8727 to 0.8933) | `lora-qv-r64` | -1.6 (-2.7 to -0.5) |
+<!-- followup:end -->
+
+Training only the biases (and the classifier) lands 0.3 points from rank-8 LoRA on `q_lin`/`v_lin` with about a
+third of the trainable parameters. The interval includes zero, so these data do not separate the two. It is 1.9
+points behind full fine-tuning and 5.1 ahead of the head alone.
+
+### 4.6 rsLoRA did not remove the per-rank learning rate
+<!-- rank-rates:begin -->
+| rank | best rate, `alpha / rank` | best rate, `alpha / sqrt(rank)` |
+|---:|---:|---:|
+| 4 | 0.001 | 0.00025 |
+| 8 | 0.002 | 0.0005 |
+| 16 | 0.002 | 0.001 |
+| 64 | 0.002 | 0.001 |
+<!-- rank-rates:end -->
+
+With `alpha / sqrt(rank)`, the dev split's best rate still moved with rank, by a factor of 4 between ranks 4 and
+64, against a factor of 2 for `alpha / rank` over the same ranks. On the full data, rsLoRA matched LoRA at ranks
+4, 8 and 16 and was 1.6 points behind at rank 64 (table in 4.5). This is one seed per grid point on grids spaced by
+a factor of 2, and `A` is drawn with a standard deviation of 1/rank here, which also depends on rank and is not
+the initialisation of the rsLoRA paper. It is not a test of that paper's claim.
+
+### 4.7 Less data
+Epochs grow as the training set shrinks, so every run takes about 2,000 steps. The rate was chosen on the dev
+split separately for each method and size (`configs/followup/data_efficiency_lr_*.toml`).
+
+<!-- efficiency:begin -->
+| training rows | epochs | LoRA rate | LoRA accuracy, mean (min to max) | full rate | full accuracy, mean (min to max) | LoRA minus full, points (95% CI) |
+|---:|---:|---:|---|---:|---|---|
+| 1,000 | 64 | 0.00025 | 0.8448 (0.8394 to 0.8509) | 2e-05 | 0.8295 (0.8165 to 0.8417) | +1.5 (+0.2 to +2.9) |
+| 4,000 | 16 | 0.001 | 0.8551 (0.8544 to 0.8555) | 5e-05 | 0.8727 (0.8693 to 0.8761) | -1.8 (-3.0 to -0.5) |
+| 16,000 | 4 | 0.001 | 0.8723 (0.8589 to 0.8830) | 5e-05 | 0.8872 (0.8842 to 0.8888) | -1.5 (-2.7 to -0.3) |
+<!-- efficiency:end -->
+
+The difference changes sign: LoRA is 1.5 points ahead of full fine-tuning on 1,000 rows and behind it on 4,000
+and 16,000. The interval at 1,000 rows does not overlap the other two. Two cautions. The lower end of the 1,000-row
+interval is close to zero, and the interval leaves out seed and rate choice. Neither method has dropout or early
+stopping, and 64 epochs on 1,000 rows is where a full fine-tune would be expected to need them most.
+
+### 4.8 How unstable is the chosen rate?
+Rank 8 on `q_lin`/`v_lin` was run on 8 seeds at its chosen rate and at half of it (seeds 3 to 7 added here).
+
+<!-- seed-spread:begin -->
+| configuration | rate | seeds | accuracy, mean | standard deviation | min | max |
+|---|---:|---:|---:|---:|---:|---:|
+| `lora-qv-r8` | 0.002 | 8 | 0.8889 | 0.0085 | 0.8773 | 0.8968 |
+| `lora-qv-r8` | 0.001 | 8 | 0.8933 | 0.0077 | 0.8819 | 0.9048 |
+<!-- seed-spread:end -->
+
+At 2e-3, 3 of 8 seeds scored below 0.88; at 1e-3 none did. The mean at 1e-3 is 0.4 points higher, with a paired
+interval of -0.2 to +1.1, so eight seeds do not show that the lower rate is better. The dev split, with one seed,
+preferred 2e-3. In the ten runs that saved their losses (seeds 3 to 7), no loss curve diverged.
 
 ## 5. Sharding
 `jaxlora/sharding.py` builds a mesh with a `data` axis (the batch is split, gradients are summed across it) and
@@ -179,7 +247,8 @@ average was 2.6 when the run began; this is a desktop machine, not an isolated b
 - Intervals cover the choice of evaluation examples, not seed or learning-rate selection, and are uncorrected.
 - Learning rates were chosen with one seed, on 16,000 rows, and applied to runs four times as long. The dev split
   shares phrases with the training rows.
-- One epoch, no dropout. Full fine-tuning in particular was not tuned beyond its learning rate.
+- One epoch in the ablation (up to 64 in 4.7), no dropout. Full fine-tuning in particular was not tuned beyond
+  its learning rate.
 - CPU only. Parity is shown on one CPU; GPU or TPU numerics were not tested.
 - Sharding was tested on simulated devices only.
 
@@ -189,4 +258,4 @@ average was 2.6 when the run began; this is a desktop machine, not an isolated b
 - Wang et al., GLUE, arXiv:1804.07461. Socher et al., SST, EMNLP 2013.
 - Xu et al., GSPMD: General and Scalable Parallelization for ML Computation Graphs, arXiv:2105.04663.
 - Kalajdzievski, A Rank Stabilization Scaling Factor for Fine-Tuning with LoRA, arXiv:2312.03732.
-- Ben Zaken et al., BitFit, arXiv:2106.10199 (another small-parameter baseline, not run here).
+- Ben Zaken et al., BitFit, arXiv:2106.10199 (section 4.5).

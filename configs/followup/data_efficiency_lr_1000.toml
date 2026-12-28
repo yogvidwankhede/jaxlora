@@ -1,0 +1,82 @@
+# Learning rates for data_efficiency.toml at 1,000 rows and its 64 epochs, chosen on the dev split.
+# 1.25e-4, 2.5e-4, 5e-6 and 1e-5 were added after the best rate of the first grid was at its lower end.
+[base.data]
+eval_split = "dev"
+train_size = 1000
+
+[base.train]
+epochs = 64
+
+[[run]]
+name = "lora-1000-lr5e-4"
+[run.train]
+learning_rate = 5e-4
+
+[[run]]
+name = "lora-1000-lr1e-3"
+[run.train]
+learning_rate = 1e-3
+
+[[run]]
+name = "lora-1000-lr2e-3"
+[run.train]
+learning_rate = 2e-3
+
+[[run]]
+name = "lora-1000-lr4e-3"
+[run.train]
+learning_rate = 4e-3
+
+[[run]]
+name = "full-1000-lr2e-5"
+[run.model]
+method = "full"
+[run.train]
+learning_rate = 2e-5
+
+[[run]]
+name = "full-1000-lr5e-5"
+[run.model]
+method = "full"
+[run.train]
+learning_rate = 5e-5
+
+[[run]]
+name = "full-1000-lr1e-4"
+[run.model]
+method = "full"
+[run.train]
+learning_rate = 1e-4
+
+[[run]]
+name = "full-1000-lr2e-4"
+[run.model]
+method = "full"
+[run.train]
+learning_rate = 2e-4
+
+# Added because the first grid chose its lowest rate for both methods.
+
+[[run]]
+name = "lora-1000-lr1.25e-4"
+[run.train]
+learning_rate = 1.25e-4
+
+[[run]]
+name = "lora-1000-lr2.5e-4"
+[run.train]
+learning_rate = 2.5e-4
+
+[[run]]
+name = "full-1000-lr5e-6"
+[run.model]
+method = "full"
+[run.train]
+learning_rate = 5e-6
+
+[[run]]
+name = "full-1000-lr1e-5"
+[run.model]
+method = "full"
+[run.train]
+learning_rate = 1e-5

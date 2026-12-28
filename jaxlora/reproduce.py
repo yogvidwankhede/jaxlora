@@ -14,7 +14,10 @@ STAGES: dict[str, tuple[str, ...]] = {
     "stability": ("configs/stability.toml",),
     "parity": ("configs/parity.toml", "configs/parity_full.toml"),
     "bench": ("configs/bench.toml",),
+    "followup": tuple(f"configs/followup/{name}.toml"
+                      for name in ("bitfit_final", "rslora_final", "data_efficiency", "instability")),
 }
+DEFAULT_STAGES = ("lr", "ablation", "stability", "parity", "bench")  # followup is run only when named
 SWEEPS = {"lr": "lr", "ablation": "runs", "stability": "stability"}
 SMOKE_ROWS = 320
 
@@ -22,7 +25,7 @@ SMOKE_ROWS = 320
 def shrink(configs: list[Config]) -> list[Config]:
     """Two runs per file on a few hundred rows: checks that the pipeline works, not the numbers."""
     return [dataclasses.replace(c, data=dataclasses.replace(c.data, train_size=SMOKE_ROWS),
-                                train=dataclasses.replace(c.train, checkpoint_every=0))
+                                train=dataclasses.replace(c.train, epochs=1, checkpoint_every=0))
             for c in configs[:2]]
 
 
@@ -44,6 +47,8 @@ def reproduce(stages: list[str], out: str, smoke: bool = False, lock: str | None
             stem = os.path.splitext(os.path.basename(path))[0]
             if stage in SWEEPS:
                 sweep(configs, os.path.join(out, SWEEPS[stage]), lock, os.path.join(out, "checkpoints"))
+            elif stage == "followup":
+                sweep(configs, os.path.join(out, "followup", stem), lock, os.path.join(out, "checkpoints"))
             elif stage == "parity":
                 compare_all(configs, os.path.join(out, f"{stem}.json"), lock, control=stem == "parity_full")
             else:
