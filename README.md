@@ -112,7 +112,7 @@ jaxlora compare full head                     # from the committed predictions
 To rerun the experiments (downloads DistilBERT and SST-2 the first time):
 
 ```bash
-./reproduce.sh --smoke     # whole pipeline on 320 rows; 20 minutes on a GitHub runner
+./reproduce.sh --smoke     # whole pipeline on 320 rows; 12 to 22 minutes on a GitHub runner
 ./reproduce.sh             # about 3 hours of compute on an M4 Max, into reproduced/
 ./reproduce.sh followup    # the follow-up runs, about 2 more hours
 ```
